@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <!-- net10.0, not net11.0: Valtuutus builds net11.0 with runtime-async IL, which browser-wasm Mono
+         rejects with InvalidProgramException. The net10.0 build has no runtime-async. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Valtuutus.Visualizer.Core\Valtuutus.Visualizer.Core.csproj" />
+  </ItemGroup>
+
+</Project>

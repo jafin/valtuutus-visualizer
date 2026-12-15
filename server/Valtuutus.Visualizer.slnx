@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Valtuutus.Visualizer.Core/Valtuutus.Visualizer.Core.csproj" />
+  <Project Path="Valtuutus.Visualizer.Wasm/Valtuutus.Visualizer.Wasm.csproj" />
   <Project Path="Valtuutus.Visualizer.Api/Valtuutus.Visualizer.Api.csproj" />
   <Project Path="Valtuutus.Visualizer.Api.Tests/Valtuutus.Visualizer.Api.Tests.csproj" />
 </Solution>

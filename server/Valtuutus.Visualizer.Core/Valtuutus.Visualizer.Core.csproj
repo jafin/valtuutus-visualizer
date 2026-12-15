@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <!-- Main-checkout layout: <repo>/server/Valtuutus.Visualizer.Core -> sibling checkout of valtuutus.
          The second default covers the git worktree layout (.worktrees/<name>/server/...). -->
     <ValtuutusRoot Condition="'$(ValtuutusRoot)' == '' And Exists('$(MSBuildThisFileDirectory)..\..\..\valtuutus\src')">$(MSBuildThisFileDirectory)..\..\..\valtuutus</ValtuutusRoot>
