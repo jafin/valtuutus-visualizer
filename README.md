@@ -6,38 +6,38 @@ The Valtuutus engine is C#. The app compiles it to WebAssembly and runs it in th
 
 ## Two transports
 
-The React app talks to the engine through one `Transport` interface (`web/src/api/transport.ts`). The header shows which one is active.
+The React app talks to the engine through one `Transport` interface (`src/web/src/api/transport.ts`). The header shows which one is active.
 
 | Transport | Where the engine runs | How to select it |
 | --- | --- | --- |
-| WASM (default) | In the browser, from `server/Valtuutus.Visualizer.Wasm` | no parameter |
+| WASM (default) | In the browser, from `src/server/Valtuutus.Visualizer.Wasm` | no parameter |
 | API | In the .NET API, over HTTP | `?transport=http` |
 
-Both call the same `VisualizerApi` in `server/Valtuutus.Visualizer.Core`. The JSON contract is in [api-contract.md](api-contract.md). The API is a dev and test harness.
+Both call the same `VisualizerApi` in `src/server/Valtuutus.Visualizer.Core`. The JSON contract is in [api-contract.md](api-contract.md). The API is a dev and test harness.
 
 ## Run it
 
-Requirements: .NET SDK 11, Node, pnpm, and a checkout of Valtuutus next to this repo (`../valtuutus`).
+Requirements: .NET SDK 11, Node 26, pnpm 10, and a checkout of Valtuutus in a folder named `valtuutus` next to this repo. To use another location, set `ValtuutusRoot` as an MSBuild property or an environment variable. A git worktree under `.worktrees/<name>` finds the same sibling folder.
 
 WASM transport:
 
 ```sh
-cd web
+cd src/web
 pnpm install
-pnpm build:wasm   # publishes the engine into web/public/_framework
+pnpm build:wasm   # publishes the engine into src/web/public/_framework
 pnpm dev          # http://localhost:5173
 ```
 
 API transport:
 
 ```sh
-cd server/Valtuutus.Visualizer.Api
+cd src/server/Valtuutus.Visualizer.Api
 dotnet run        # http://localhost:5180
 ```
 
 Then open `http://localhost:5173/?transport=http`. Vite proxies `/api` to port 5180.
 
-`pnpm build` runs `build:wasm` first, then builds the app into `web/dist`. `pnpm preview` serves it locally. In production, serve `dist` with any static host that sends `.wasm` as `application/wasm`.
+`pnpm build` runs `build:wasm` first, then builds the app into `src/web/dist`. `pnpm preview` serves it locally. Set `VITE_BASE` to build for a subpath, for example `VITE_BASE=/valtuutus-visualizer/ pnpm build`. It defaults to `/`. In production, serve `dist` with any static host that sends `.wasm` as `application/wasm`.
 
 ## Why the WASM host targets net10.0
 
@@ -50,7 +50,15 @@ The engine runs on the interpreter. The `wasm-tools` workload is not needed. Mea
 ## Tests
 
 ```sh
-cd server && dotnet test Valtuutus.Visualizer.slnx
-cd web && pnpm test
-cd web && pnpm lint
+cd src/server && dotnet test Valtuutus.Visualizer.slnx
+cd src/web && pnpm test
+cd src/web && pnpm lint
 ```
+
+## Deploy
+
+The site is published at https://jafin.github.io/valtuutus-visualizer/. The workflow `.github/workflows/pages.yml` builds and deploys it on each push to `main`, and on demand from the Actions tab.
+
+One-time setup: in the repo settings, under Pages, set Source to "GitHub Actions".
+
+The build checks out `valtuutus/valtuutus` at the commit named by `VALTUUTUS_REF` in the workflow and passes it to MSBuild as `ValtuutusRoot`. To move the site to a newer engine, change that SHA in a commit. The job runs the server and web tests and the lint before it builds with `VITE_BASE=/valtuutus-visualizer/`.
