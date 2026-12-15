@@ -1,0 +1,94 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # Pinned Valtuutus commit the engine is built from. Change it to move the site to a newer engine.
+  VALTUUTUS_REF: d532057c6a5b506431b549a82a38e7c36cd60b27
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ValtuutusRoot: ${{ github.workspace }}/.deps/valtuutus
+      VITE_BASE: /${{ github.event.repository.name }}/
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Checkout Valtuutus
+        uses: actions/checkout@v7
+        with:
+          repository: valtuutus/valtuutus
+          ref: ${{ env.VALTUUTUS_REF }}
+          path: .deps/valtuutus
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: |
+            11.x
+            10.x
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+          package_json_file: src/web/package.json
+
+      - name: Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: src/web/pnpm-lock.yaml
+
+      - name: Test server
+        run: dotnet test src/server/Valtuutus.Visualizer.slnx
+
+      - name: Install web dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: src/web
+
+      - name: Lint web
+        run: pnpm lint
+        working-directory: src/web
+
+      - name: Test web
+        run: pnpm test
+        working-directory: src/web
+
+      - name: Build site
+        run: pnpm build
+        working-directory: src/web
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: src/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
