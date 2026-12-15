@@ -9,7 +9,7 @@ import { TuplesPanel } from './components/TuplesPanel'
 import { sampleData } from './domain/samples'
 import { parseTuples } from './domain/tuples'
 import exampleSchema from './example.vtt?raw'
-import { useDebounced, usePersistentState, useSchema } from './hooks'
+import { useDebounced, useEngine, usePersistentState, useSchema } from './hooks'
 import { vttLanguage } from './vtt'
 
 const panelTitle = 'px-5 pt-4 text-sm font-semibold tracking-widest text-slate-400'
@@ -24,6 +24,7 @@ export default function App() {
   const [jump, setJump] = useState<Jump | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
+  const engine = useEngine()
   const { model, goodText, errors, failure } = useSchema(schema)
   const parsed = useMemo(() => parseTuples(tuples), [tuples])
 
@@ -65,7 +66,7 @@ export default function App() {
   }, [evalKey, transport])
 
   const entries = queries.map((query, i) => ({ query, result: results[i] }))
-  const banner = failure ?? (errors.length ? `${errors.length} schema error${errors.length > 1 ? 's' : ''}. Showing the last valid graph. Line ${errors[0]!.line}: ${errors[0]!.message}` : null)
+  const banner = (engine.error && `Could not start the ${engine.name} engine: ${engine.error}`) ?? failure ?? (errors.length ? `${errors.length} schema error${errors.length > 1 ? 's' : ''}. Showing the last valid graph. Line ${errors[0]!.line}: ${errors[0]!.message}` : null)
 
   async function upload(file: File) {
     setSchema(await file.text())
@@ -75,6 +76,9 @@ export default function App() {
     <div className="flex h-full flex-col">
       <header className="flex items-center gap-3 border-b border-slate-800 px-5 py-2">
         <h1 className="font-semibold">Valtuutus Visualizer</h1>
+        <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300" title="Where the engine runs">
+          {engine.status === 'loading' ? `loading engine… (${engine.name})` : engine.name}
+        </span>
         <div className="ml-auto flex gap-2">
           <input ref={fileInput} type="file" accept=".vtt,text/plain" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = '' }} />
           <button className="btn" onClick={() => fileInput.current?.click()}>Upload .vtt</button>

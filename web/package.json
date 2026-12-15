@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "build": "pnpm build:wasm && tsc --noEmit && vite build",
     "test": "vitest run",
     "lint": "tsc --noEmit"
   },

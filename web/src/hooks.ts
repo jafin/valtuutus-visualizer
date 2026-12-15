@@ -55,3 +55,21 @@ export function useSchema(text: string): SchemaState {
 
   return state
 }
+
+export type EngineState = { name: string; status: 'loading' | 'ready' | 'failed'; error: string | null }
+
+/** Tracks whether the active transport's engine has started, so the UI never hangs silently on a load failure. */
+export function useEngine(): EngineState {
+  const transport = useTransport()
+  const [state, setState] = useState<EngineState>({ name: transport.name, status: 'loading', error: null })
+  useEffect(() => {
+    let live = true
+    setState({ name: transport.name, status: 'loading', error: null })
+    transport.ready().then(
+      () => live && setState({ name: transport.name, status: 'ready', error: null }),
+      (e: unknown) => live && setState({ name: transport.name, status: 'failed', error: e instanceof Error ? e.message : String(e) }),
+    )
+    return () => { live = false }
+  }, [transport])
+  return state
+}

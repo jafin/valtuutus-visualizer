@@ -2,6 +2,10 @@ import { createContext, useContext } from 'react'
 import type { EvaluateRequest, EvaluateResponse, SchemaResponse } from './contract'
 
 export type Transport = {
+  /** Shown in the header. */
+  name: 'WASM' | 'API'
+  /** Resolves when the engine can answer; rejects with the reason it cannot. */
+  ready(): Promise<void>
   parseSchema(req: { schema: string }): Promise<SchemaResponse>
   evaluate(req: EvaluateRequest): Promise<EvaluateResponse>
 }
@@ -17,6 +21,8 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 }
 
 export const httpTransport: Transport = {
+  name: 'API',
+  ready: () => Promise.resolve(),
   parseSchema: (req) => post<SchemaResponse>('/api/schema', req),
   evaluate: (req) => post<EvaluateResponse>('/api/evaluate', req),
 }
