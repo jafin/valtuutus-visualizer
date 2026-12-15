@@ -17,7 +17,7 @@ Both call the same `VisualizerApi` in `src/server/Valtuutus.Visualizer.Core`. Th
 
 ## Run it
 
-Requirements: .NET SDK 11, Node 26, pnpm 10, and a checkout of Valtuutus in a folder named `valtuutus` next to this repo. To use another location, set `ValtuutusRoot` as an MSBuild property or an environment variable. A git worktree under `.worktrees/<name>` finds the same sibling folder.
+Requirements: .NET SDK 11, Node 26, pnpm 10. The engine comes from the `Valtuutus.Core`, `Valtuutus.Data.InMemory` and `Valtuutus.Lang` NuGet packages, so no Valtuutus checkout is needed.
 
 WASM transport:
 
@@ -41,7 +41,7 @@ Then open `http://localhost:5173/?transport=http`. Vite proxies `/api` to port 5
 
 ## Why the WASM host targets net10.0
 
-Valtuutus enables `runtime-async` for its `net11.0` build only. The browser-wasm Mono runtime in SDK 11.0.101 throws `InvalidProgramException` on that IL. Valtuutus also builds `net10.0`, which has no runtime-async. The WASM host targets `net10.0` and so uses that build.
+The Valtuutus NuGet packages ship a `lib/net11.0` asset built with `runtime-async`, and `lib/net9.0` and `lib/net10.0` assets without it. The browser-wasm Mono runtime in SDK 11.0.101 throws `InvalidProgramException` on that IL. The WASM host targets `net10.0`, so it takes the `lib/net10.0` asset.
 
 `Valtuutus.Visualizer.Core` targets both `net10.0` and `net11.0`. The API stays on `net11.0`.
 
@@ -61,4 +61,4 @@ The site is published at https://jafin.github.io/valtuutus-visualizer/. The work
 
 One-time setup: in the repo settings, under Pages, set Source to "GitHub Actions".
 
-The build checks out `valtuutus/valtuutus` at the commit named by `VALTUUTUS_REF` in the workflow and passes it to MSBuild as `ValtuutusRoot`. To move the site to a newer engine, change that SHA in a commit. The job runs the server and web tests and the lint before it builds with `VITE_BASE=/valtuutus-visualizer/`.
+The build restores the Valtuutus packages from nuget.org. Their version is the `ValtuutusVersion` property in `src/server/Directory.Build.props`. To move the site to a newer engine, change it in a commit. The job runs the server and web tests and the lint before it builds with `VITE_BASE=/valtuutus-visualizer/`.

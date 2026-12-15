@@ -14,26 +14,14 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
-env:
-  # Pinned Valtuutus commit the engine is built from. Change it to move the site to a newer engine.
-  VALTUUTUS_REF: d532057c6a5b506431b549a82a38e7c36cd60b27
-
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      ValtuutusRoot: ${{ github.workspace }}/.deps/valtuutus
       VITE_BASE: /${{ github.event.repository.name }}/
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Checkout Valtuutus
-        uses: actions/checkout@v7
-        with:
-          repository: valtuutus/valtuutus
-          ref: ${{ env.VALTUUTUS_REF }}
-          path: .deps/valtuutus
 
       - name: Setup dotnet
         uses: actions/setup-dotnet@v6.1.0

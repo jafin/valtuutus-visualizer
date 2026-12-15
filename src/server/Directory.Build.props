@@ -1,5 +1,6 @@
 <Project>
   <PropertyGroup>
+    <ValtuutusVersion>3.0.2</ValtuutusVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
