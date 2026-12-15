@@ -16,81 +16,143 @@ const entityRef = (n: { entityType: string | null; entityId: string | null }) =>
   n.entityType && n.entityId ? `${n.entityType}:${n.entityId}` : 'this object'
 
 const isSkipped = (n: ExplainNode) => n.detail?.startsWith('skipped') ?? false
+const evaluated = (n: ExplainNode) => n.children.filter((c) => !isSkipped(c))
 
 function join(items: Sentence[], sep: string): Sentence {
   return items.flatMap((item, i) => (i === 0 ? item : [text(sep), ...item]))
 }
 
-type Perm = { name: string; at: string }
-type Clause = { because: Sentence; conclusion: Sentence }
-
-function prove(n: ExplainNode, who: string, perm: Perm | null): Clause[] {
-  const live = n.children.filter((c) => c.result && !isSkipped(c))
-  switch (n.type) {
-    case 'Permission': {
-      const here = { name: n.name, at: entityRef(n) }
-      return live.slice(0, 1).flatMap((c) => prove(c, who, here))
-    }
-    case 'Expression':
-      if (n.name === 'and') return n.children.filter((c) => !isSkipped(c)).flatMap((c) => prove(c, who, perm))
-      if (n.name === 'not') return [clause([text('the excluded condition does not apply')], who, perm, n)]
-      return live.slice(0, 1).flatMap((c) => prove(c, who, perm))
-    case 'TupleToUserSet': {
-      const via = n.name.split('.')[0] ?? n.name
-      const hit = live.find((c) => c.type === 'Permission')
-      const inner = hit ? prove(hit, who, perm) : []
-      const because = hit
-        ? [object(entityRef(hit)), text(' is '), relation(via), text(' of '), object(entityRef(n))]
-        : [relation(via), text(' of '), object(entityRef(n)), text(' grants it')]
-      return [...inner, clause(because, who, perm, n)]
-    }
-    case 'Relation':
-      return [clause([subject(who), text(' is '), relation(n.name), text(' of '), object(entityRef(n))], who, perm, n)]
-    case 'Attribute':
-      return [clause([relation(n.name), text(' is true on '), object(entityRef(n))], who, perm, n)]
-    default:
-      return [clause([relation(n.name), text(' holds on '), object(entityRef(n))], who, perm, n)]
-  }
+/** "a", "a and b", "a, b and c" */
+function list(items: Sentence[]): Sentence {
+  if (items.length < 2) return items[0] ?? []
+  return [...join(items.slice(0, -1), ', '), text(' and '), ...items[items.length - 1]!]
 }
 
-function clause(because: Sentence, who: string, perm: Perm | null, at: ExplainNode): Clause {
-  const p = perm ?? { name: at.name, at: entityRef(at) }
-  return { because, conclusion: [subject(who), text(' → '), relation(p.name), text(' on '), object(p.at)] }
+/** One step of the argument: the facts, then what they settle about one permission on one object. */
+type Clause = { facts: Sentence[]; conclusion: Sentence }
+/** Clauses settled deeper in the tree come first; `facts` are what this node adds to its parent's clause. */
+type Reason = { clauses: Clause[]; facts: Sentence[] }
+type Verdict = 'holds' | 'fails'
+
+const fact = (s: Sentence): Reason => ({ clauses: [], facts: [s] })
+const merge = (rs: Reason[]): Reason => ({ clauses: rs.flatMap((r) => r.clauses), facts: rs.flatMap((r) => r.facts) })
+
+const conclude = (who: string, verdict: Verdict, perm: string, at: string): Sentence =>
+  verdict === 'holds'
+    ? [subject(who), text(' → '), relation(perm), text(' on '), object(at)]
+    : [subject(who), text(' cannot '), relation(perm), text(' on '), object(at)]
+
+const isRelationOf = (who: string, rel: string, at: string, negated = false): Sentence =>
+  [subject(who), text(negated ? ' is not ' : ' is '), relation(rel), text(' of '), object(at)]
+
+/** Settles a permission node into its own clause; its parent sees only the conclusion, or the walk that reached it. */
+function settle(n: ExplainNode, who: string, verdict: Verdict): Clause[] {
+  const inner = explain(n, who, verdict)
+  return [...inner.clauses, { facts: inner.facts, conclusion: conclude(who, verdict, n.name, entityRef(n)) }]
 }
 
-function failedItems(n: ExplainNode): Sentence[] {
-  const live = n.children.filter((c) => !isSkipped(c))
-  switch (n.type) {
-    case 'Permission':
-      return live.length ? live.flatMap(failedItems) : [[relation(n.name), text(' on '), object(entityRef(n))]]
-    case 'Expression':
-      if (n.name === 'or') return live.flatMap(failedItems)
-      if (n.name === 'not') return [[text('not '), ...join(live.flatMap(failedItems), ', ')]]
-      return [join(live.filter((c) => !c.result).flatMap(failedItems), ' and ')]
-    case 'TupleToUserSet': {
-      const [via, ...rest] = n.name.split('.')
-      return [[relation(rest.join('.') || n.name), text(' via '), relation(via ?? n.name)]]
-    }
-    default:
-      return [[relation(n.name), text(' on '), object(entityRef(n))]]
-  }
+type Explainer = Record<Verdict, (n: ExplainNode, who: string) => Reason>
+
+const EXPLAINERS: Record<ExplainNode['type'], Explainer> = {
+  Permission: {
+    holds: (n, who) => because(evaluated(n).filter((c) => c.result).slice(0, 1), who, 'holds'),
+    fails: (n, who) => because(evaluated(n), who, 'fails'),
+  },
+  Expression: {
+    holds: (n, who) => {
+      const live = evaluated(n)
+      if (n.name === 'not') return because(live, who, 'fails')
+      if (n.name === 'and') return because(live, who, 'holds')
+      return because(live.filter((c) => c.result).slice(0, 1), who, 'holds')
+    },
+    fails: (n, who) => {
+      const live = evaluated(n)
+      if (n.name === 'not') return because(live, who, 'holds')
+      if (n.name === 'and') return because(live.filter((c) => !c.result), who, 'fails')
+      return because(live, who, 'fails')
+    },
+  },
+  Relation: {
+    // A userset tuple (project:apollo#member@team:north#member) nests the relation that matched on the subject set.
+    holds: (n, who) => {
+      const via = evaluated(n).find((c) => c.result)
+      if (!via) return fact(isRelationOf(who, n.name, entityRef(n)))
+      const r = explain(via, who, 'holds')
+      return { clauses: r.clauses, facts: [...r.facts, [text('every '), relation(via.name), text(' of '), object(entityRef(via)), text(' is '), relation(n.name), text(' of '), object(entityRef(n))]] }
+    },
+    fails: (n, who) => fact(isRelationOf(who, n.name, entityRef(n), true)),
+  },
+  TupleToUserSet: {
+    holds: (n, who) => {
+      const { via, target } = walk(n)
+      const parent = evaluated(n).find((c) => c.result)
+      // The engine's fast path joins the two relations without reporting which object it went through.
+      if (!parent) return fact([subject(who), text(' is '), relation(target), text(' of the '), relation(via), text(' of '), object(entityRef(n))])
+      const bridge = [object(entityRef(parent)), text(' is '), relation(via), text(' of '), object(entityRef(n))]
+      return parentReason(parent, who, 'holds', bridge)
+    },
+    fails: (n, who) => {
+      const { via, target } = walk(n)
+      const parents = evaluated(n)
+      if (parents.length === 0) {
+        return n.detail?.startsWith('no matching')
+          ? fact([object(entityRef(n)), text(' has no '), relation(via)])
+          : fact([subject(who), text(' is not '), relation(target), text(' of any '), relation(via), text(' of '), object(entityRef(n))])
+      }
+      return merge(parents.map((p) => parentReason(p, who, 'fails', [subject(who), text(' cannot '), relation(target), text(' on '), relation(via), text(' '), object(entityRef(p))])))
+    },
+  },
+  Attribute: {
+    holds: (n) => fact([relation(n.name), text(' is true on '), object(entityRef(n))]),
+    fails: (n) => fact([relation(n.name), text(' is not true on '), object(entityRef(n))]),
+  },
+  Function: {
+    holds: (n) => fact([relation(n.name), text(' holds on '), object(entityRef(n))]),
+    fails: (n) => fact([relation(n.name), text(' does not hold on '), object(entityRef(n))]),
+  },
+  FusedOp: {
+    holds: (n) => fact([relation(n.name), text(' holds on '), object(entityRef(n))]),
+    fails: (n) => fact([relation(n.name), text(' does not hold on '), object(entityRef(n))]),
+  },
+}
+
+function walk(n: ExplainNode) {
+  const [via = n.name, ...rest] = n.name.split('.')
+  return { via, target: rest.join('.') || n.name }
+}
+
+/** A walk reached a parent object: a permission there settles in its own clause and the walk bridges to it; anything else reads inline. */
+function parentReason(parent: ExplainNode, who: string, verdict: Verdict, bridge: Sentence): Reason {
+  if (parent.type === 'Permission') return { clauses: settle(parent, who, verdict), facts: [bridge] }
+  const r = explain(parent, who, verdict)
+  return verdict === 'holds' ? { clauses: r.clauses, facts: [...r.facts, bridge] } : r
+}
+
+function explain(n: ExplainNode, who: string, verdict: Verdict): Reason {
+  return EXPLAINERS[n.type][verdict](n, who)
+}
+
+/** Explains each child, settling any permission reached through a plain reference into its own clause. */
+function because(children: ExplainNode[], who: string, verdict: Verdict): Reason {
+  return merge(children.map((c) => {
+    if (c.type !== 'Permission') return explain(c, who, verdict)
+    return { clauses: settle(c, who, verdict), facts: [conclude(who, verdict, c.name, entityRef(c))] }
+  }))
 }
 
 function narrateCheck(q: Extract<Query, { kind: 'check' }>, allowed: boolean, root: ExplainNode): Sentence {
   const who = q.subjectId
-  if (allowed) {
-    const clauses = prove(root, who, null)
-    return [
-      text('Yes.'),
-      ...clauses.flatMap((c) => [text(' '), ...c.because, text(', so '), ...c.conclusion, text('.')]),
-    ]
+  const verdict: Verdict = allowed ? 'holds' : 'fails'
+  const r = explain(root, who, verdict)
+  const at = `${q.entityType}:${q.entityId}`
+  if (r.facts.length === 0 && r.clauses.length === 0) {
+    return [text(allowed ? 'Yes. ' : 'No. '), ...conclude(who, verdict, q.permission, at), text(root.detail ? `: ${root.detail}.` : '.')]
   }
-  const items = failedItems(root)
-  if (root.children.length === 0 || items.length === 0) {
-    return [text('No. '), subject(who), text(` cannot ${q.permission} on `), object(`${q.entityType}:${q.entityId}`), text(root.detail ? `: ${root.detail}.` : '.')]
-  }
-  const lead = items.length === 1 ? ' is missing: ' : ' has none of: '
-  return [text('No. '), subject(who), text(lead), ...join(items, ', '), text('.')]
+  const clauses = [...r.clauses, { facts: r.facts, conclusion: conclude(who, verdict, q.permission, at) }]
+  return [
+    text(allowed ? 'Yes.' : 'No.'),
+    ...clauses.flatMap((c) => [text(' '), ...(c.facts.length ? [...list(c.facts), text(', so ')] : []), ...c.conclusion, text('.')]),
+  ]
 }
 
 export function narrate(query: Query, result: QueryResult): Sentence {
