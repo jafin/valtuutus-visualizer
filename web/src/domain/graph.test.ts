@@ -25,6 +25,20 @@ describe('buildGraph for example.vtt', () => {
     expect(edgeSet).toContain('organisation.direct_member->organisation.member')
   })
 
+  it('emits a walk back to the same permission as a dashed self-loop on that permission', () => {
+    const loops = g.edges.filter((e) => e.source === e.target)
+    expect(loops.map((e) => e.source).sort()).toEqual(['organisation.is_member', 'organisation.manage_content', 'organisation.manage_users'])
+    expect(loops.every((e) => e.dashed && e.label === 'via parent')).toBe(true)
+  })
+
+  it('does not loop a walk that lands on a different permission', () => {
+    const model = structuredClone(exampleModel)
+    model.entities[1]!.permissions[0] = { name: 'manage_users', line: 25, source: 'parent.is_member', expr: { kind: 'walk', via: 'parent', target: 'is_member' } }
+    const edges = buildGraph(model).edges
+    expect(edges.some((e) => e.source === e.target && e.source === 'organisation.manage_users')).toBe(false)
+    expect(edges.map((e) => e.id)).toContain('organisation.manage_users->organisation.is_member|via parent|walk')
+  })
+
   it('dependency subgraph of a permission excludes unrelated siblings', () => {
     const sub = dependencySubgraph(g, 'organisation.direct_member')
     expect([...sub.nodes].sort()).toEqual(['organisation', 'organisation.direct_member', 'organisation.member', 'user'])

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Background, Handle, MarkerType, Position, ReactFlow, type Edge, type Node, type NodeProps } from '@xyflow/react'
+import { BaseEdge, Background, EdgeLabelRenderer, Handle, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import type { SchemaModel } from '../api/contract'
 import { buildGraph, dependencySubgraph, type GraphNode } from '../domain/graph'
-import { layoutGraph, NODE_SIZE, type Positions } from '../domain/layout'
+import { layoutGraph, nodeWidth, NODE_HEIGHT, type Layout, type Point, type RoutedEdge } from '../domain/layout'
 import { NODE_KINDS } from '../domain/nodeKinds'
 
 type NodeData = { node: GraphNode; dim: boolean; selected: boolean }
@@ -16,8 +16,8 @@ function SchemaNode({ data }: NodeProps<Node<NodeData>>) {
       className="flex items-center gap-2 rounded-full px-3 text-sm font-medium text-white shadow transition-opacity"
       style={{
         background: spec.color,
-        width: NODE_SIZE.width,
-        height: NODE_SIZE.height,
+        width: nodeWidth(data.node),
+        height: NODE_HEIGHT,
         opacity: data.dim ? 0.25 : 1,
         outline: data.selected ? '2px solid white' : 'none',
         fontWeight: isEntity ? 700 : 500,
@@ -32,17 +32,74 @@ function SchemaNode({ data }: NodeProps<Node<NodeData>>) {
   )
 }
 
+type RoutedEdgeData = { route?: RoutedEdge; text?: string; dashed: boolean; dim: boolean }
+
+const CORNER = 8
+
+/** Polyline through ELK's route with rounded corners. */
+function routePath(points: Point[]): string {
+  const [first, ...rest] = points
+  if (!first) return ''
+  let d = `M ${first.x} ${first.y}`
+  rest.forEach((p, i) => {
+    const prev = points[i]!
+    const next = rest[i + 1]
+    if (!next) return void (d += ` L ${p.x} ${p.y}`)
+    const r = Math.min(CORNER, Math.hypot(p.x - prev.x, p.y - prev.y) / 2, Math.hypot(next.x - p.x, next.y - p.y) / 2)
+    const toward = (a: Point, b: Point): Point => {
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
+      return { x: a.x + ((b.x - a.x) / len) * r, y: a.y + ((b.y - a.y) / len) * r }
+    }
+    const a = toward(p, prev)
+    const b = toward(p, next)
+    d += ` L ${a.x} ${a.y} Q ${p.x} ${p.y} ${b.x} ${b.y}`
+  })
+  return d
+}
+
+/** Draws the route ELK computed, and its label at the spot ELK reserved, so neither lands on a node. */
+function ElkEdge({ id, data, markerEnd, style }: EdgeProps<Edge<RoutedEdgeData>>) {
+  if (!data?.route) return null
+  const { route, text, dashed, dim } = data
+  return (
+    <>
+      <BaseEdge
+        id={id}
+        path={routePath(route.points)}
+        markerEnd={markerEnd}
+        style={{ ...style, stroke: '#8a90a2', strokeDasharray: dashed ? '6 4' : undefined, opacity: dim ? 0.15 : 1 }}
+      />
+      {text && route.label && (
+        <EdgeLabelRenderer>
+          <div
+            className="absolute rounded bg-[#14161d] px-1 text-center text-[11px] leading-4 text-slate-300"
+            style={{
+              transform: `translate(${route.label.x}px, ${route.label.y}px)`,
+              width: route.label.width,
+              height: route.label.height,
+              opacity: dim ? 0.15 : 1,
+            }}
+          >
+            {text}
+          </div>
+        </EdgeLabelRenderer>
+      )}
+    </>
+  )
+}
+
 const nodeTypes = { schema: SchemaNode }
+const edgeTypes = { routed: ElkEdge }
 
 export function GraphPreview({ model, onSelectLine }: { model: SchemaModel | null; onSelectLine: (line: number) => void }) {
   const graph = useMemo(() => (model ? buildGraph(model) : null), [model])
-  const [positions, setPositions] = useState<{ graph: typeof graph; pos: Positions } | null>(null)
+  const [positions, setPositions] = useState<{ graph: typeof graph; layout: Layout } | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
 
   useEffect(() => {
     if (!graph) return
     let live = true
-    void layoutGraph(graph).then((pos) => live && setPositions({ graph, pos }))
+    void layoutGraph(graph).then((layout) => live && setPositions({ graph, layout }))
     return () => { live = false }
   }, [graph])
 
@@ -56,21 +113,19 @@ export function GraphPreview({ model, onSelectLine }: { model: SchemaModel | nul
       nodes: g.nodes.map<Node<NodeData>>((n) => ({
         id: n.id,
         type: 'schema',
-        position: positions.pos.get(n.id) ?? { x: 0, y: 0 },
+        position: positions.layout.nodes.get(n.id) ?? { x: 0, y: 0 },
         data: { node: n, dim: !!sub && !sub.nodes.has(n.id), selected: n.id === selected },
       })),
-      edges: g.edges.map<Edge>((e) => {
+      edges: g.edges.map<Edge<RoutedEdgeData>>((e) => {
         const dim = !!sub && !sub.edges.has(e.id)
         return {
           id: e.id,
+          type: 'routed',
           source: e.source,
           target: e.target,
-          label: e.label,
           animated: !dim && !!sub,
           markerEnd: { type: MarkerType.ArrowClosed, color: '#8a90a2' },
-          style: { stroke: '#8a90a2', strokeDasharray: e.dashed ? '6 4' : undefined, opacity: dim ? 0.15 : 1 },
-          labelStyle: { fill: '#c5c9d6', fontSize: 11 },
-          labelBgStyle: { fill: '#14161d' },
+          data: { route: positions.layout.edges.get(e.id), text: e.label, dashed: e.dashed, dim },
         }
       }),
     }
@@ -83,6 +138,7 @@ export function GraphPreview({ model, onSelectLine }: { model: SchemaModel | nul
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
+      edgeTypes={edgeTypes}
       fitView
       nodesDraggable={false}
       nodesConnectable={false}
@@ -92,7 +148,7 @@ export function GraphPreview({ model, onSelectLine }: { model: SchemaModel | nul
         onSelectLine((n.data as NodeData).node.line)
       }}
       onPaneClick={() => setSelected(null)}
-      key={positions ? [...positions.pos.keys()].join() : 'empty'}
+      key={positions ? [...positions.layout.nodes.keys()].join() : 'empty'}
     >
       <Background gap={18} color="#2a2e3a" />
     </ReactFlow>
