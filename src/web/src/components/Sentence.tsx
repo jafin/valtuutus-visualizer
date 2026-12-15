@@ -9,7 +9,7 @@ const CHIP_COLOR: Record<Exclude<SegmentKind, 'text'>, string> = {
 
 export function Chip({ kind, children }: { kind: Exclude<SegmentKind, 'text'>; children: React.ReactNode }) {
   return (
-    <span className="inline-block rounded-lg px-2.5 py-0.5 font-medium text-white" style={{ background: CHIP_COLOR[kind] }}>
+    <span className="inline-block rounded-md px-2 py-px text-[0.92em] font-medium text-white" style={{ background: CHIP_COLOR[kind] }}>
       {children}
     </span>
   )
@@ -17,7 +17,7 @@ export function Chip({ kind, children }: { kind: Exclude<SegmentKind, 'text'>; c
 
 export function SentenceView({ sentence }: { sentence: Sentence }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5 leading-8">
+    <p className="flex flex-wrap items-center gap-x-1 gap-y-1 leading-7">
       {sentence.map((s, i) =>
         s.kind === 'text' ? <span key={i} className="whitespace-pre-wrap">{s.text}</span> : <Chip key={i} kind={s.kind}>{s.text}</Chip>,
       )}

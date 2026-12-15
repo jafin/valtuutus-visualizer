@@ -125,7 +125,7 @@ export function QueryPanel({ model, parsed, entries, onRun, onRemove, evalError 
                 <SentenceView sentence={describeQuery(e.query)} />
                 <button className="text-slate-500 hover:text-slate-200" title="Remove" onClick={() => onRemove(i)}>×</button>
               </div>
-              <div className="border-l-4 px-4 py-3 text-lg" style={{ borderColor: e.result ? bar : '#475' }}>
+              <div className="border-l-4 px-4 py-3 text-base" style={{ borderColor: e.result ? bar : '#475' }}>
                 {e.result ? <SentenceView sentence={narrate(e.query, e.result)} /> : <span className="text-slate-400">Running…</span>}
                 {raw && e.result && (
                   <pre className="mt-2 max-h-64 overflow-auto rounded bg-black/30 p-2 text-xs text-slate-300">{JSON.stringify(e.result, null, 2)}</pre>
