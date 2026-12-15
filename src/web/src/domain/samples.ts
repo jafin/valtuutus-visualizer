@@ -1,4 +1,4 @@
-import type { AttributeTuple, AttributeValue, EntityModel, Expr, Query, RelationTuple, SchemaModel } from '../api/contract'
+import type { AttributeModel, AttributeTuple, AttributeValue, EntityModel, Expr, Query, RelationTuple, SchemaModel } from '../api/contract'
 import { formatTuples } from './tuples'
 
 const SUBJECT_POOLS = [
@@ -13,7 +13,7 @@ const OBJECT_POOLS = [
   ['red', 'blue'],
   ['hq', 'lab'],
 ]
-const ATTRIBUTE_SAMPLES: Record<string, AttributeValue> = { bool: true, int: 42, string: 'demo', decimal: 3.5 }
+const ATTRIBUTE_SAMPLES: Record<string, AttributeValue> = { bool: true, int: 1, string: 'demo', decimal: 3.5 }
 
 const isSubjectOnly = (e: EntityModel) => e.relations.length === 0 && e.permissions.length === 0 && e.attributes.length === 0
 
@@ -52,7 +52,7 @@ export function sampleData(model: SchemaModel): { tuplesText: string; queries: Q
       }
     }
     for (const a of e.attributes) {
-      attributes.push({ entityType: e.name, entityId: root, attribute: a.name, value: ATTRIBUTE_SAMPLES[a.type] ?? true })
+      attributes.push({ entityType: e.name, entityId: root, attribute: a.name, value: attributeSample(model, e, a) })
     }
   }
 
@@ -64,7 +64,9 @@ export function sampleData(model: SchemaModel): { tuplesText: string; queries: Q
   for (const e of model.entities) {
     const ids = names.objects.get(e.name)
     if (!ids) continue
-    const target = ids[ids.length - 1]!
+    // Tuples sit on the root, except for entities that chain to themselves, whose leaf inherits from the root.
+    const chains = e.relations.some((r) => r.targets.some((t) => t.type === e.name))
+    const target = chains ? ids[ids.length - 1]! : ids[0]!
     const subjectType = firstSubjectType
     if (!subjectType) continue
     const outsider = names.subjects.get(subjectType)![2]!
@@ -83,6 +85,34 @@ export function sampleData(model: SchemaModel): { tuplesText: string; queries: Q
   }
 
   return { tuplesText: formatTuples(relations, attributes), queries }
+}
+
+/** A value that makes a `param == literal` function pass, so fn-guarded permissions can be allowed; else the type's default. */
+function attributeSample(model: SchemaModel, e: EntityModel, a: AttributeModel): AttributeValue {
+  for (const p of e.permissions) {
+    for (const call of collectCalls(p.expr)) {
+      const at = call.args.findIndex((x) => x.kind === 'attribute' && x.name === a.name)
+      const fn = model.functions.find((f) => f.name === call.fn)
+      const param = at >= 0 ? fn?.params[at] : undefined
+      const m = param && new RegExp(`^\\s*${param.name}\\s*==\\s*(-?\\d+(?:\\.\\d+)?)\\s*$`).exec(fn!.body)
+      if (m && (a.type === 'int' || a.type === 'decimal')) return Number(m[1])
+    }
+  }
+  return ATTRIBUTE_SAMPLES[a.type] ?? true
+}
+
+function collectCalls(x: Expr): Extract<Expr, { kind: 'call' }>[] {
+  switch (x.kind) {
+    case 'or':
+    case 'and':
+      return x.children.flatMap(collectCalls)
+    case 'not':
+      return collectCalls(x.child)
+    case 'call':
+      return [x]
+    default:
+      return []
+  }
 }
 
 function assignNames(model: SchemaModel): Names {
