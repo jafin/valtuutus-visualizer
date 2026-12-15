@@ -8,7 +8,7 @@ import { Legend } from './components/Sentence'
 import { TuplesPanel } from './components/TuplesPanel'
 import { sampleData } from './domain/samples'
 import { parseTuples } from './domain/tuples'
-import exampleSchema from './example.vtt?raw'
+import { CUSTOM, defaultExample, examples, findExample, pickerValue } from './examples'
 import { useDebounced, useEngine, usePersistentState, useSchema } from './hooks'
 import { vttLanguage } from './vtt'
 
@@ -16,9 +16,10 @@ const panelTitle = 'px-5 pt-4 text-sm font-semibold tracking-widest text-slate-4
 
 export default function App() {
   const transport = useTransport()
-  const [schema, setSchema] = usePersistentState('vv.schema', exampleSchema)
-  const [tuples, setTuples, hadTuples] = usePersistentState('vv.tuples', '')
-  const [queries, setQueries] = usePersistentState<Query[]>('vv.queries', [])
+  const [schema, setSchema] = usePersistentState('vv.schema', defaultExample.schema)
+  const [exampleId, setExampleId] = usePersistentState<string | null>('vv.example', defaultExample.id)
+  const [tuples, setTuples, hadTuples] = usePersistentState('vv.tuples', defaultExample.tuples ?? '')
+  const [queries, setQueries] = usePersistentState<Query[]>('vv.queries', defaultExample.queries ?? [])
   const [results, setResults] = useState<(QueryResult | undefined)[]>([])
   const [evalError, setEvalError] = useState<string | null>(null)
   const [jump, setJump] = useState<Jump | null>(null)
@@ -28,9 +29,9 @@ export default function App() {
   const { model, goodText, errors, failure } = useSchema(schema)
   const parsed = useMemo(() => parseTuples(tuples), [tuples])
 
-  const seeded = useRef(hadTuples)
+  const seeded = useRef(hadTuples || defaultExample.tuples !== undefined)
   useEffect(() => {
-    if (seeded.current || !model) return
+    if (seeded.current || !model || goodText !== schema) return
     seeded.current = true
     loadSample()
   })
@@ -70,7 +71,20 @@ export default function App() {
 
   async function upload(file: File) {
     setSchema(await file.text())
+    setExampleId(null)
   }
+
+  function chooseExample(id: string) {
+    const ex = findExample(id)
+    if (!ex) return
+    setSchema(ex.schema)
+    setExampleId(ex.id)
+    setTuples(ex.tuples ?? '')
+    setQueries(ex.queries ?? [])
+    seeded.current = ex.tuples !== undefined
+  }
+
+  const picked = pickerValue(exampleId, schema)
 
   return (
     <div className="flex h-full flex-col">
@@ -80,9 +94,18 @@ export default function App() {
           {engine.status === 'loading' ? `loading engine… (${engine.name})` : engine.name}
         </span>
         <div className="ml-auto flex gap-2">
+          <select
+            className="btn"
+            aria-label="Example schema"
+            title={findExample(picked)?.description ?? 'The schema has been edited since an example was loaded'}
+            value={picked}
+            onChange={(e) => chooseExample(e.target.value)}
+          >
+            {picked === CUSTOM && <option value={CUSTOM} disabled>Custom (edited)</option>}
+            {examples.map((ex) => <option key={ex.id} value={ex.id} title={ex.description}>{ex.name}</option>)}
+          </select>
           <input ref={fileInput} type="file" accept=".vtt,text/plain" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = '' }} />
           <button className="btn" onClick={() => fileInput.current?.click()}>Upload .vtt</button>
-          <button className="btn" onClick={() => { setSchema(exampleSchema); setTuples(''); setQueries([]); seeded.current = false }}>Reset to example</button>
         </div>
       </header>
       {banner && <div role="alert" className="border-b border-red-900 bg-red-950 px-5 py-1.5 text-sm text-red-300">{banner}</div>}

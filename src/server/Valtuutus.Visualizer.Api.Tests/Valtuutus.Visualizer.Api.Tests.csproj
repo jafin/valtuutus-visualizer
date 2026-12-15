@@ -17,6 +17,7 @@
     <ProjectReference Include="..\Valtuutus.Visualizer.Api\Valtuutus.Visualizer.Api.csproj" />
     <Using Include="Xunit" />
     <Content Include="..\..\web\src\example.vtt" Link="example.vtt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\web\src\projects.vtt" Link="projects.vtt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

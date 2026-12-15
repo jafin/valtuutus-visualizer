@@ -219,4 +219,32 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
         Assert.Equal("x", args[2]!["value"]!.GetValue<string>());
         Assert.Equal(1.5m, args[3]!["value"]!.GetValue<decimal>());
     }
+
+    private static readonly string ProjectsSchema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "projects.vtt"));
+
+    [Fact]
+    public async Task Projects_schema_is_accepted_and_a_team_userset_grants_project_access()
+    {
+        var parsed = await Post("/api/schema", new { schema = ProjectsSchema });
+        Assert.True(parsed["ok"]!.GetValue<bool>(), parsed.ToJsonString());
+
+        var json = await Post("/api/evaluate", new
+        {
+            schema = ProjectsSchema,
+            relations = new object[]
+            {
+                new { entityType = "project", entityId = "apollo", relation = "member", subjectType = "team", subjectId = "north", subjectRelation = "member" },
+                new { entityType = "team", entityId = "north", relation = "member", subjectType = "user", subjectId = "carl" },
+            },
+            attributes = Array.Empty<object>(),
+            queries = new object[]
+            {
+                new { kind = "check", entityType = "project", entityId = "apollo", permission = "view", subjectType = "user", subjectId = "carl" },
+                new { kind = "check", entityType = "project", entityId = "apollo", permission = "view", subjectType = "user", subjectId = "dana" },
+            },
+        });
+
+        Assert.True(json["results"]![0]!["allowed"]!.GetValue<bool>(), json.ToJsonString());
+        Assert.False(json["results"]![1]!["allowed"]!.GetValue<bool>());
+    }
 }
