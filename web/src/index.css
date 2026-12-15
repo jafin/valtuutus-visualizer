@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+:root { color-scheme: dark; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: #14161d; color: #e6e8ee; font-family: Inter, system-ui, sans-serif; }
+.cm-editor { height: 100%; background: transparent !important; font-size: 13px; }
+.cm-editor.cm-focused { outline: none; }
+.react-flow__attribution { display: none; }
+
+.field { background: #1e2230; border: 1px solid #3a4052; border-radius: 6px; padding: 2px 6px; color: inherit; }
+.btn { background: #2b3040; border: 1px solid #3a4052; border-radius: 6px; padding: 3px 10px; font-size: 13px; cursor: pointer; }
+.btn:hover:not(:disabled) { background: #363c50; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn-on { background: #4a5170; }
+.btn-primary { background: #2d6a5a; border-color: #34c9a6; }

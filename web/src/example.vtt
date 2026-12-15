@@ -1,0 +1,41 @@
+// Example Valtuutus schema: organisations arranged in a tree.
+//
+// Paste your own schema here to replace it. The visualizer parses it,
+// draws the graph, and runs the sample queries against it.
+//
+// Convention:
+//   user:{id}            // a person
+//   organisation:{id}    // a node in the organisation tree
+//
+// Permissions cascade top-down through the parent relation. There are no
+// deny rules - adding a grant on an ancestor unconditionally grants
+// the same permission on every descendant.
+
+entity user {}
+
+entity organisation {
+    relation parent          @organisation;
+    relation member          @user;
+    relation user_manager    @user;
+    relation content_manager @user;
+
+    // Both recurse to the root: the right-hand side must reference the parent's
+    // *permission*, not its relation. `parent.content_manager` would have tested
+    // only whether the subject is a content_manager of the immediate parent,
+    // stopping the cascade one level up while manage_users ran to the root.
+    permission manage_users   := user_manager    or parent.manage_users;
+    permission manage_content := content_manager or parent.manage_content;
+
+    // Direct-only aliases so callers can distinguish a direct grant from one
+    // inherited via the parent chain. Used by the member grid (badges) and by
+    // membership-precondition checks.
+    permission direct_manage_users   := user_manager;
+    permission direct_manage_content := content_manager;
+    permission direct_member         := member;
+
+    // Cascading membership. A direct member of an ancestor organisation
+    // is_member of every descendant. Used by the organisation portal so a
+    // department-level member sees the whole sub-tree in their selector.
+    // Admin surfaces use direct_member when they need the strict primitive.
+    permission is_member             := member or parent.is_member;
+}

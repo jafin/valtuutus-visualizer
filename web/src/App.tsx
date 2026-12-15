@@ -1,0 +1,115 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { Query, QueryResult } from './api/contract'
+import { useTransport } from './api/transport'
+import { CodeEditor, type Jump } from './components/CodeEditor'
+import { GraphPreview } from './components/GraphPreview'
+import { QueryPanel } from './components/QueryPanel'
+import { Legend } from './components/Sentence'
+import { TuplesPanel } from './components/TuplesPanel'
+import { sampleData } from './domain/samples'
+import { parseTuples } from './domain/tuples'
+import exampleSchema from './example.vtt?raw'
+import { useDebounced, usePersistentState, useSchema } from './hooks'
+import { vttLanguage } from './vtt'
+
+const panelTitle = 'px-5 pt-4 text-sm font-semibold tracking-widest text-slate-400'
+
+export default function App() {
+  const transport = useTransport()
+  const [schema, setSchema] = usePersistentState('vv.schema', exampleSchema)
+  const [tuples, setTuples, hadTuples] = usePersistentState('vv.tuples', '')
+  const [queries, setQueries] = usePersistentState<Query[]>('vv.queries', [])
+  const [results, setResults] = useState<(QueryResult | undefined)[]>([])
+  const [evalError, setEvalError] = useState<string | null>(null)
+  const [jump, setJump] = useState<Jump | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  const { model, goodText, errors, failure } = useSchema(schema)
+  const parsed = useMemo(() => parseTuples(tuples), [tuples])
+
+  const seeded = useRef(hadTuples)
+  useEffect(() => {
+    if (seeded.current || !model) return
+    seeded.current = true
+    loadSample()
+  })
+
+  function loadSample() {
+    if (!model) return
+    const s = sampleData(model)
+    setTuples(s.tuplesText)
+    setQueries(s.queries)
+  }
+
+  const evalKey = useDebounced(
+    JSON.stringify({ goodText, r: parsed.relations, a: parsed.attributes, queries }),
+    300,
+  )
+  useEffect(() => {
+    if (!goodText || queries.length === 0) {
+      setResults([])
+      return
+    }
+    let live = true
+    setResults([])
+    transport.evaluate({ schema: goodText, relations: parsed.relations, attributes: parsed.attributes, queries }).then(
+      (r) => {
+        if (!live) return
+        if (r.ok) { setResults(r.results); setEvalError(null) }
+        else setEvalError(r.errors.map((e) => `Line ${e.line}: ${e.message}`).join('; '))
+      },
+      (e: unknown) => live && setEvalError(e instanceof Error ? e.message : String(e)),
+    )
+    return () => { live = false }
+    // evalKey is the debounced digest of every input read above.
+  }, [evalKey, transport])
+
+  const entries = queries.map((query, i) => ({ query, result: results[i] }))
+  const banner = failure ?? (errors.length ? `${errors.length} schema error${errors.length > 1 ? 's' : ''}. Showing the last valid graph. Line ${errors[0]!.line}: ${errors[0]!.message}` : null)
+
+  async function upload(file: File) {
+    setSchema(await file.text())
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <header className="flex items-center gap-3 border-b border-slate-800 px-5 py-2">
+        <h1 className="font-semibold">Valtuutus Visualizer</h1>
+        <div className="ml-auto flex gap-2">
+          <input ref={fileInput} type="file" accept=".vtt,text/plain" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = '' }} />
+          <button className="btn" onClick={() => fileInput.current?.click()}>Upload .vtt</button>
+          <button className="btn" onClick={() => { setSchema(exampleSchema); setTuples(''); setQueries([]); seeded.current = false }}>Reset to example</button>
+        </div>
+      </header>
+      {banner && <div role="alert" className="border-b border-red-900 bg-red-950 px-5 py-1.5 text-sm text-red-300">{banner}</div>}
+      <main className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 divide-slate-800 [&>*]:border-slate-800 [&>*]:border-b [&>*:nth-child(odd)]:border-r">
+        <section className="flex min-h-0 flex-col">
+          <h2 className={panelTitle}>SCHEMA</h2>
+          <div className="min-h-0 flex-1 p-3">
+            <CodeEditor value={schema} onChange={setSchema} errors={errors} extensions={[vttLanguage]} jump={jump} />
+          </div>
+        </section>
+        <section className="flex min-h-0 flex-col">
+          <h2 className={panelTitle}>GRAPH</h2>
+          <div className="min-h-0 flex-1">
+            <GraphPreview model={model} onSelectLine={(line) => setJump({ line, nonce: Date.now() })} />
+          </div>
+        </section>
+        <section className="min-h-0">
+          <TuplesPanel value={tuples} onChange={setTuples} parsed={parsed} onGenerate={loadSample} canGenerate={!!model} />
+        </section>
+        <section className="min-h-0">
+          <QueryPanel
+            model={model}
+            parsed={parsed}
+            entries={entries}
+            onRun={(q) => setQueries([q, ...queries])}
+            onRemove={(i) => setQueries(queries.filter((_, j) => j !== i))}
+            evalError={evalError}
+          />
+        </section>
+      </main>
+      <Legend />
+    </div>
+  )
+}
