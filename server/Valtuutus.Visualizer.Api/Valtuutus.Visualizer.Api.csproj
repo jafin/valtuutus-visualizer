@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Valtuutus.Visualizer.Core\Valtuutus.Visualizer.Core.csproj" />
+  </ItemGroup>
+
+</Project>
