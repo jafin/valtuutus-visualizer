@@ -1,0 +1,752 @@
+{
+  "request": {
+    "schema": "// Example Valtuutus schema: projects, teams and groups.\r\n//\r\n// A richer schema that exercises most of the language: usersets\r\n// (@team#member), attributes feeding fns (isActive, isActiveStatus), not(),\r\n// \"and\" permissions, and a self-referencing nested_group#member.\r\n\r\nentity user {}\r\nentity service_account {}\r\nentity organization {\r\n    relation admin @user;\r\n    relation member @user;\r\n    relation bot @service_account;\r\n    permission access := admin or bot;\r\n}\r\nentity team {\r\n    relation owner @user;\r\n    relation member @user;\r\n    relation banned @user;\r\n    relation org @organization;\r\n    attribute active bool;\r\n    permission edit := org.admin or owner;\r\n    permission delete := org.admin or owner;\r\n    permission invite := org.admin and (owner or member);\r\n    permission remove_user := owner;\r\n    permission constrained_sibling_batch := isActive(active) and owner and member;\r\n    permission negate_sibling_batch := owner and member and not(banned);\r\n}\r\nentity group {\r\n    relation member @user;\r\n    permission access := member;\r\n}\r\nentity project {\r\n    relation org @organization;\r\n    relation team @team;\r\n    relation member @team#member @user;\r\n    relation reviewers @team#member @group#member;\r\n    attribute public bool;\r\n    attribute status int;\r\n    permission view := org.admin or member or (public and org.member);\r\n    permission edit := (org.admin or team.member) and isActiveStatus(status);\r\n    permission delete := org.admin or team.owner;\r\n    permission cache_test := (org.admin or team.owner) and (org.admin or member);\r\n}\r\nentity folder {\r\n    relation owner @group#member;\r\n    relation editor @group#member;\r\n    permission view := owner or editor;\r\n    permission admin := owner and editor;\r\n}\r\n\r\nentity nested_group {\r\n    relation member @user @nested_group#member;\r\n}\r\n\r\nfn isActiveStatus(status int) => status == 1;\r\nfn isActive(active bool) => active == true;\r\n",
+    "relations": [
+      {
+        "entityType": "organization",
+        "entityId": "acme",
+        "relation": "admin",
+        "subjectType": "user",
+        "subjectId": "kim"
+      },
+      {
+        "entityType": "organization",
+        "entityId": "acme",
+        "relation": "member",
+        "subjectType": "user",
+        "subjectId": "ben"
+      },
+      {
+        "entityType": "organization",
+        "entityId": "acme",
+        "relation": "bot",
+        "subjectType": "service_account",
+        "subjectId": "ci"
+      },
+      {
+        "entityType": "team",
+        "entityId": "north",
+        "relation": "org",
+        "subjectType": "organization",
+        "subjectId": "acme"
+      },
+      {
+        "entityType": "team",
+        "entityId": "north",
+        "relation": "owner",
+        "subjectType": "user",
+        "subjectId": "ben"
+      },
+      {
+        "entityType": "team",
+        "entityId": "north",
+        "relation": "owner",
+        "subjectType": "user",
+        "subjectId": "dana"
+      },
+      {
+        "entityType": "team",
+        "entityId": "north",
+        "relation": "member",
+        "subjectType": "user",
+        "subjectId": "ben"
+      },
+      {
+        "entityType": "team",
+        "entityId": "north",
+        "relation": "member",
+        "subjectType": "user",
+        "subjectId": "dana"
+      },
+      {
+        "entityType": "team",
+        "entityId": "north",
+        "relation": "member",
+        "subjectType": "user",
+        "subjectId": "carl"
+      },
+      {
+        "entityType": "team",
+        "entityId": "north",
+        "relation": "banned",
+        "subjectType": "user",
+        "subjectId": "dana"
+      },
+      {
+        "entityType": "project",
+        "entityId": "apollo",
+        "relation": "org",
+        "subjectType": "organization",
+        "subjectId": "acme"
+      },
+      {
+        "entityType": "project",
+        "entityId": "apollo",
+        "relation": "team",
+        "subjectType": "team",
+        "subjectId": "north"
+      },
+      {
+        "entityType": "project",
+        "entityId": "apollo",
+        "relation": "member",
+        "subjectType": "team",
+        "subjectId": "north",
+        "subjectRelation": "member"
+      },
+      {
+        "entityType": "project",
+        "entityId": "gemini",
+        "relation": "org",
+        "subjectType": "organization",
+        "subjectId": "acme"
+      },
+      {
+        "entityType": "project",
+        "entityId": "gemini",
+        "relation": "team",
+        "subjectType": "team",
+        "subjectId": "north"
+      },
+      {
+        "entityType": "group",
+        "entityId": "eng",
+        "relation": "member",
+        "subjectType": "user",
+        "subjectId": "carl"
+      },
+      {
+        "entityType": "project",
+        "entityId": "apollo",
+        "relation": "reviewers",
+        "subjectType": "group",
+        "subjectId": "eng",
+        "subjectRelation": "member"
+      },
+      {
+        "entityType": "folder",
+        "entityId": "docs",
+        "relation": "owner",
+        "subjectType": "group",
+        "subjectId": "eng",
+        "subjectRelation": "member"
+      },
+      {
+        "entityType": "folder",
+        "entityId": "docs",
+        "relation": "editor",
+        "subjectType": "group",
+        "subjectId": "eng",
+        "subjectRelation": "member"
+      },
+      {
+        "entityType": "nested_group",
+        "entityId": "inner",
+        "relation": "member",
+        "subjectType": "user",
+        "subjectId": "carl"
+      },
+      {
+        "entityType": "nested_group",
+        "entityId": "middle",
+        "relation": "member",
+        "subjectType": "nested_group",
+        "subjectId": "inner",
+        "subjectRelation": "member"
+      },
+      {
+        "entityType": "nested_group",
+        "entityId": "outer",
+        "relation": "member",
+        "subjectType": "nested_group",
+        "subjectId": "middle",
+        "subjectRelation": "member"
+      }
+    ],
+    "attributes": [
+      {
+        "entityType": "team",
+        "entityId": "north",
+        "attribute": "active",
+        "value": true
+      },
+      {
+        "entityType": "project",
+        "entityId": "apollo",
+        "attribute": "public",
+        "value": true
+      },
+      {
+        "entityType": "project",
+        "entityId": "apollo",
+        "attribute": "status",
+        "value": 1
+      },
+      {
+        "entityType": "project",
+        "entityId": "gemini",
+        "attribute": "public",
+        "value": false
+      },
+      {
+        "entityType": "project",
+        "entityId": "gemini",
+        "attribute": "status",
+        "value": 2
+      }
+    ],
+    "queries": [
+      {
+        "kind": "check",
+        "entityType": "project",
+        "entityId": "apollo",
+        "permission": "delete",
+        "subjectType": "user",
+        "subjectId": "kim"
+      },
+      {
+        "kind": "check",
+        "entityType": "project",
+        "entityId": "apollo",
+        "permission": "view",
+        "subjectType": "user",
+        "subjectId": "carl"
+      },
+      {
+        "kind": "check",
+        "entityType": "project",
+        "entityId": "apollo",
+        "permission": "edit",
+        "subjectType": "user",
+        "subjectId": "kim"
+      },
+      {
+        "kind": "check",
+        "entityType": "project",
+        "entityId": "gemini",
+        "permission": "edit",
+        "subjectType": "user",
+        "subjectId": "kim"
+      },
+      {
+        "kind": "check",
+        "entityType": "team",
+        "entityId": "north",
+        "permission": "negate_sibling_batch",
+        "subjectType": "user",
+        "subjectId": "ben"
+      },
+      {
+        "kind": "check",
+        "entityType": "team",
+        "entityId": "north",
+        "permission": "negate_sibling_batch",
+        "subjectType": "user",
+        "subjectId": "dana"
+      },
+      {
+        "kind": "check",
+        "entityType": "nested_group",
+        "entityId": "outer",
+        "permission": "member",
+        "subjectType": "user",
+        "subjectId": "carl"
+      },
+      {
+        "kind": "lookupEntity",
+        "entityType": "project",
+        "permission": "edit",
+        "subjectType": "user",
+        "subjectId": "kim"
+      }
+    ]
+  },
+  "response": {
+    "ok": true,
+    "results": [
+      {
+        "kind": "check",
+        "allowed": true,
+        "explain": {
+          "type": "Permission",
+          "name": "delete",
+          "result": true,
+          "detail": null,
+          "entityType": "project",
+          "entityId": "apollo",
+          "subjectType": "user",
+          "subjectId": "kim",
+          "children": [
+            {
+              "type": "Expression",
+              "name": "or",
+              "result": true,
+              "detail": null,
+              "entityType": "project",
+              "entityId": "apollo",
+              "subjectType": "user",
+              "subjectId": "kim",
+              "children": [
+                {
+                  "type": "TupleToUserSet",
+                  "name": "team.owner",
+                  "result": false,
+                  "detail": "fast-path: no join found",
+                  "entityType": "project",
+                  "entityId": "apollo",
+                  "subjectType": "user",
+                  "subjectId": "kim",
+                  "children": []
+                },
+                {
+                  "type": "TupleToUserSet",
+                  "name": "org.admin",
+                  "result": true,
+                  "detail": "fast-path: direct join found",
+                  "entityType": "project",
+                  "entityId": "apollo",
+                  "subjectType": "user",
+                  "subjectId": "kim",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "check",
+        "allowed": true,
+        "explain": {
+          "type": "Permission",
+          "name": "view",
+          "result": true,
+          "detail": null,
+          "entityType": "project",
+          "entityId": "apollo",
+          "subjectType": "user",
+          "subjectId": "carl",
+          "children": [
+            {
+              "type": "Expression",
+              "name": "or",
+              "result": true,
+              "detail": null,
+              "entityType": "project",
+              "entityId": "apollo",
+              "subjectType": "user",
+              "subjectId": "carl",
+              "children": [
+                {
+                  "type": "Expression",
+                  "name": "and",
+                  "result": false,
+                  "detail": null,
+                  "entityType": "project",
+                  "entityId": "apollo",
+                  "subjectType": "user",
+                  "subjectId": "carl",
+                  "children": [
+                    {
+                      "type": "TupleToUserSet",
+                      "name": "org.member",
+                      "result": false,
+                      "detail": "fast-path: no join found",
+                      "entityType": "project",
+                      "entityId": "apollo",
+                      "subjectType": "user",
+                      "subjectId": "carl",
+                      "children": []
+                    },
+                    {
+                      "type": "Attribute",
+                      "name": "public",
+                      "result": true,
+                      "detail": "skipped (evaluation stopped after a failure)",
+                      "entityType": "project",
+                      "entityId": "apollo",
+                      "subjectType": "user",
+                      "subjectId": "carl",
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "TupleToUserSet",
+                  "name": "org.admin",
+                  "result": false,
+                  "detail": "fast-path: no join found",
+                  "entityType": "project",
+                  "entityId": "apollo",
+                  "subjectType": "user",
+                  "subjectId": "carl",
+                  "children": []
+                },
+                {
+                  "type": "Relation",
+                  "name": "member",
+                  "result": true,
+                  "detail": null,
+                  "entityType": "project",
+                  "entityId": "apollo",
+                  "subjectType": "user",
+                  "subjectId": "carl",
+                  "children": [
+                    {
+                      "type": "Relation",
+                      "name": "member",
+                      "result": true,
+                      "detail": "direct tuple",
+                      "entityType": "team",
+                      "entityId": "north",
+                      "subjectType": "user",
+                      "subjectId": "carl",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "check",
+        "allowed": true,
+        "explain": {
+          "type": "Permission",
+          "name": "edit",
+          "result": true,
+          "detail": null,
+          "entityType": "project",
+          "entityId": "apollo",
+          "subjectType": "user",
+          "subjectId": "kim",
+          "children": [
+            {
+              "type": "Expression",
+              "name": "and",
+              "result": true,
+              "detail": null,
+              "entityType": "project",
+              "entityId": "apollo",
+              "subjectType": "user",
+              "subjectId": "kim",
+              "children": [
+                {
+                  "type": "Function",
+                  "name": "isActiveStatus",
+                  "result": true,
+                  "detail": "fn result=True",
+                  "entityType": "project",
+                  "entityId": "apollo",
+                  "subjectType": "user",
+                  "subjectId": "kim",
+                  "children": []
+                },
+                {
+                  "type": "Expression",
+                  "name": "or",
+                  "result": true,
+                  "detail": null,
+                  "entityType": "project",
+                  "entityId": "apollo",
+                  "subjectType": "user",
+                  "subjectId": "kim",
+                  "children": [
+                    {
+                      "type": "TupleToUserSet",
+                      "name": "team.member",
+                      "result": false,
+                      "detail": "fast-path: no join found",
+                      "entityType": "project",
+                      "entityId": "apollo",
+                      "subjectType": "user",
+                      "subjectId": "kim",
+                      "children": []
+                    },
+                    {
+                      "type": "TupleToUserSet",
+                      "name": "org.admin",
+                      "result": true,
+                      "detail": "fast-path: direct join found",
+                      "entityType": "project",
+                      "entityId": "apollo",
+                      "subjectType": "user",
+                      "subjectId": "kim",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "check",
+        "allowed": false,
+        "explain": {
+          "type": "Permission",
+          "name": "edit",
+          "result": false,
+          "detail": null,
+          "entityType": "project",
+          "entityId": "gemini",
+          "subjectType": "user",
+          "subjectId": "kim",
+          "children": [
+            {
+              "type": "Expression",
+              "name": "and",
+              "result": false,
+              "detail": null,
+              "entityType": "project",
+              "entityId": "gemini",
+              "subjectType": "user",
+              "subjectId": "kim",
+              "children": [
+                {
+                  "type": "Function",
+                  "name": "isActiveStatus",
+                  "result": false,
+                  "detail": "fn result=False",
+                  "entityType": "project",
+                  "entityId": "gemini",
+                  "subjectType": "user",
+                  "subjectId": "kim",
+                  "children": []
+                },
+                {
+                  "type": "Expression",
+                  "name": "or",
+                  "result": true,
+                  "detail": "skipped (evaluation stopped after a failure)",
+                  "entityType": "project",
+                  "entityId": "gemini",
+                  "subjectType": "user",
+                  "subjectId": "kim",
+                  "children": [
+                    {
+                      "type": "TupleToUserSet",
+                      "name": "team.member",
+                      "result": false,
+                      "detail": "fast-path: no join found",
+                      "entityType": "project",
+                      "entityId": "gemini",
+                      "subjectType": "user",
+                      "subjectId": "kim",
+                      "children": []
+                    },
+                    {
+                      "type": "TupleToUserSet",
+                      "name": "org.admin",
+                      "result": true,
+                      "detail": "fast-path: direct join found",
+                      "entityType": "project",
+                      "entityId": "gemini",
+                      "subjectType": "user",
+                      "subjectId": "kim",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "check",
+        "allowed": true,
+        "explain": {
+          "type": "Permission",
+          "name": "negate_sibling_batch",
+          "result": true,
+          "detail": null,
+          "entityType": "team",
+          "entityId": "north",
+          "subjectType": "user",
+          "subjectId": "ben",
+          "children": [
+            {
+              "type": "Expression",
+              "name": "and",
+              "result": true,
+              "detail": null,
+              "entityType": "team",
+              "entityId": "north",
+              "subjectType": "user",
+              "subjectId": "ben",
+              "children": [
+                {
+                  "type": "Expression",
+                  "name": "not",
+                  "result": true,
+                  "detail": null,
+                  "entityType": "team",
+                  "entityId": "north",
+                  "subjectType": "user",
+                  "subjectId": "ben",
+                  "children": [
+                    {
+                      "type": "Relation",
+                      "name": "banned",
+                      "result": false,
+                      "detail": "no matching tuple",
+                      "entityType": "team",
+                      "entityId": "north",
+                      "subjectType": "user",
+                      "subjectId": "ben",
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "Relation",
+                  "name": "member",
+                  "result": true,
+                  "detail": "direct tuple",
+                  "entityType": "team",
+                  "entityId": "north",
+                  "subjectType": "user",
+                  "subjectId": "ben",
+                  "children": []
+                },
+                {
+                  "type": "Relation",
+                  "name": "owner",
+                  "result": true,
+                  "detail": "direct tuple",
+                  "entityType": "team",
+                  "entityId": "north",
+                  "subjectType": "user",
+                  "subjectId": "ben",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "check",
+        "allowed": false,
+        "explain": {
+          "type": "Permission",
+          "name": "negate_sibling_batch",
+          "result": false,
+          "detail": null,
+          "entityType": "team",
+          "entityId": "north",
+          "subjectType": "user",
+          "subjectId": "dana",
+          "children": [
+            {
+              "type": "Expression",
+              "name": "and",
+              "result": false,
+              "detail": null,
+              "entityType": "team",
+              "entityId": "north",
+              "subjectType": "user",
+              "subjectId": "dana",
+              "children": [
+                {
+                  "type": "Expression",
+                  "name": "not",
+                  "result": false,
+                  "detail": null,
+                  "entityType": "team",
+                  "entityId": "north",
+                  "subjectType": "user",
+                  "subjectId": "dana",
+                  "children": [
+                    {
+                      "type": "Relation",
+                      "name": "banned",
+                      "result": true,
+                      "detail": "direct tuple",
+                      "entityType": "team",
+                      "entityId": "north",
+                      "subjectType": "user",
+                      "subjectId": "dana",
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "Relation",
+                  "name": "member",
+                  "result": true,
+                  "detail": "skipped (evaluation stopped after a failure)",
+                  "entityType": "team",
+                  "entityId": "north",
+                  "subjectType": "user",
+                  "subjectId": "dana",
+                  "children": []
+                },
+                {
+                  "type": "Relation",
+                  "name": "owner",
+                  "result": true,
+                  "detail": "skipped (evaluation stopped after a failure)",
+                  "entityType": "team",
+                  "entityId": "north",
+                  "subjectType": "user",
+                  "subjectId": "dana",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "check",
+        "allowed": true,
+        "explain": {
+          "type": "Relation",
+          "name": "member",
+          "result": true,
+          "detail": null,
+          "entityType": "nested_group",
+          "entityId": "outer",
+          "subjectType": "user",
+          "subjectId": "carl",
+          "children": [
+            {
+              "type": "Relation",
+              "name": "member",
+              "result": true,
+              "detail": null,
+              "entityType": "nested_group",
+              "entityId": "middle",
+              "subjectType": "user",
+              "subjectId": "carl",
+              "children": [
+                {
+                  "type": "Relation",
+                  "name": "member",
+                  "result": true,
+                  "detail": "direct tuple",
+                  "entityType": "nested_group",
+                  "entityId": "inner",
+                  "subjectType": "user",
+                  "subjectId": "carl",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "lookupEntity",
+        "entityIds": [
+          "apollo"
+        ]
+      }
+    ]
+  }
+}

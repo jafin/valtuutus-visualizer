@@ -1,0 +1,582 @@
+{
+  "request": {
+    "schema": "// Example Valtuutus schema: organisations arranged in a tree.\r\n//\r\n// Paste your own schema here to replace it. The visualizer parses it,\r\n// draws the graph, and runs the sample queries against it.\r\n//\r\n// Convention:\r\n//   user:{id}            // a person\r\n//   organisation:{id}    // a node in the organisation tree\r\n//\r\n// Permissions cascade top-down through the parent relation. There are no\r\n// deny rules - adding a grant on an ancestor unconditionally grants\r\n// the same permission on every descendant.\r\n\r\nentity user {}\r\n\r\nentity organisation {\r\n    relation parent          @organisation;\r\n    relation member          @user;\r\n    relation user_manager    @user;\r\n    relation content_manager @user;\r\n\r\n    // Both recurse to the root: the right-hand side must reference the parent's\r\n    // *permission*, not its relation. `parent.content_manager` would have tested\r\n    // only whether the subject is a content_manager of the immediate parent,\r\n    // stopping the cascade one level up while manage_users ran to the root.\r\n    permission manage_users   := user_manager    or parent.manage_users;\r\n    permission manage_content := content_manager or parent.manage_content;\r\n\r\n    // Direct-only aliases so callers can distinguish a direct grant from one\r\n    // inherited via the parent chain. Used by the member grid (badges) and by\r\n    // membership-precondition checks.\r\n    permission direct_manage_users   := user_manager;\r\n    permission direct_manage_content := content_manager;\r\n    permission direct_member         := member;\r\n\r\n    // Cascading membership. A direct member of an ancestor organisation\r\n    // is_member of every descendant. Used by the organisation portal so a\r\n    // department-level member sees the whole sub-tree in their selector.\r\n    // Admin surfaces use direct_member when they need the strict primitive.\r\n    permission is_member             := member or parent.is_member;\r\n}\r\n",
+    "relations": [
+      {
+        "entityType": "organisation",
+        "entityId": "dept",
+        "relation": "parent",
+        "subjectType": "organisation",
+        "subjectId": "acme"
+      },
+      {
+        "entityType": "organisation",
+        "entityId": "acme",
+        "relation": "member",
+        "subjectType": "user",
+        "subjectId": "kim"
+      },
+      {
+        "entityType": "organisation",
+        "entityId": "acme",
+        "relation": "user_manager",
+        "subjectType": "user",
+        "subjectId": "ben"
+      },
+      {
+        "entityType": "organisation",
+        "entityId": "acme",
+        "relation": "content_manager",
+        "subjectType": "user",
+        "subjectId": "kim"
+      }
+    ],
+    "attributes": [],
+    "queries": [
+      {
+        "kind": "check",
+        "entityType": "organisation",
+        "entityId": "dept",
+        "permission": "manage_users",
+        "subjectType": "user",
+        "subjectId": "ben"
+      },
+      {
+        "kind": "check",
+        "entityType": "organisation",
+        "entityId": "dept",
+        "permission": "manage_users",
+        "subjectType": "user",
+        "subjectId": "carl"
+      },
+      {
+        "kind": "lookupEntity",
+        "entityType": "organisation",
+        "permission": "manage_users",
+        "subjectType": "user",
+        "subjectId": "ben"
+      },
+      {
+        "kind": "check",
+        "entityType": "organisation",
+        "entityId": "dept",
+        "permission": "manage_content",
+        "subjectType": "user",
+        "subjectId": "kim"
+      },
+      {
+        "kind": "check",
+        "entityType": "organisation",
+        "entityId": "dept",
+        "permission": "direct_manage_users",
+        "subjectType": "user",
+        "subjectId": "ben"
+      },
+      {
+        "kind": "check",
+        "entityType": "organisation",
+        "entityId": "dept",
+        "permission": "direct_manage_content",
+        "subjectType": "user",
+        "subjectId": "kim"
+      },
+      {
+        "kind": "check",
+        "entityType": "organisation",
+        "entityId": "dept",
+        "permission": "direct_member",
+        "subjectType": "user",
+        "subjectId": "kim"
+      },
+      {
+        "kind": "check",
+        "entityType": "organisation",
+        "entityId": "dept",
+        "permission": "is_member",
+        "subjectType": "user",
+        "subjectId": "kim"
+      }
+    ]
+  },
+  "response": {
+    "ok": true,
+    "results": [
+      {
+        "kind": "check",
+        "allowed": true,
+        "explain": {
+          "type": "Permission",
+          "name": "manage_users",
+          "result": true,
+          "detail": null,
+          "entityType": "organisation",
+          "entityId": "dept",
+          "subjectType": "user",
+          "subjectId": "ben",
+          "children": [
+            {
+              "type": "Expression",
+              "name": "or",
+              "result": true,
+              "detail": null,
+              "entityType": "organisation",
+              "entityId": "dept",
+              "subjectType": "user",
+              "subjectId": "ben",
+              "children": [
+                {
+                  "type": "Relation",
+                  "name": "user_manager",
+                  "result": false,
+                  "detail": "no matching tuple",
+                  "entityType": "organisation",
+                  "entityId": "dept",
+                  "subjectType": "user",
+                  "subjectId": "ben",
+                  "children": []
+                },
+                {
+                  "type": "TupleToUserSet",
+                  "name": "parent.manage_users",
+                  "result": true,
+                  "detail": null,
+                  "entityType": "organisation",
+                  "entityId": "dept",
+                  "subjectType": "user",
+                  "subjectId": "ben",
+                  "children": [
+                    {
+                      "type": "Permission",
+                      "name": "manage_users",
+                      "result": true,
+                      "detail": null,
+                      "entityType": "organisation",
+                      "entityId": "acme",
+                      "subjectType": "user",
+                      "subjectId": "ben",
+                      "children": [
+                        {
+                          "type": "Expression",
+                          "name": "or",
+                          "result": true,
+                          "detail": null,
+                          "entityType": "organisation",
+                          "entityId": "acme",
+                          "subjectType": "user",
+                          "subjectId": "ben",
+                          "children": [
+                            {
+                              "type": "TupleToUserSet",
+                              "name": "parent.manage_users",
+                              "result": false,
+                              "detail": "no matching tuples",
+                              "entityType": "organisation",
+                              "entityId": "acme",
+                              "subjectType": "user",
+                              "subjectId": "ben",
+                              "children": []
+                            },
+                            {
+                              "type": "Relation",
+                              "name": "user_manager",
+                              "result": true,
+                              "detail": "direct tuple",
+                              "entityType": "organisation",
+                              "entityId": "acme",
+                              "subjectType": "user",
+                              "subjectId": "ben",
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "check",
+        "allowed": false,
+        "explain": {
+          "type": "Permission",
+          "name": "manage_users",
+          "result": false,
+          "detail": null,
+          "entityType": "organisation",
+          "entityId": "dept",
+          "subjectType": "user",
+          "subjectId": "carl",
+          "children": [
+            {
+              "type": "Expression",
+              "name": "or",
+              "result": false,
+              "detail": null,
+              "entityType": "organisation",
+              "entityId": "dept",
+              "subjectType": "user",
+              "subjectId": "carl",
+              "children": [
+                {
+                  "type": "Relation",
+                  "name": "user_manager",
+                  "result": false,
+                  "detail": "no matching tuple",
+                  "entityType": "organisation",
+                  "entityId": "dept",
+                  "subjectType": "user",
+                  "subjectId": "carl",
+                  "children": []
+                },
+                {
+                  "type": "TupleToUserSet",
+                  "name": "parent.manage_users",
+                  "result": false,
+                  "detail": null,
+                  "entityType": "organisation",
+                  "entityId": "dept",
+                  "subjectType": "user",
+                  "subjectId": "carl",
+                  "children": [
+                    {
+                      "type": "Permission",
+                      "name": "manage_users",
+                      "result": false,
+                      "detail": null,
+                      "entityType": "organisation",
+                      "entityId": "acme",
+                      "subjectType": "user",
+                      "subjectId": "carl",
+                      "children": [
+                        {
+                          "type": "Expression",
+                          "name": "or",
+                          "result": false,
+                          "detail": null,
+                          "entityType": "organisation",
+                          "entityId": "acme",
+                          "subjectType": "user",
+                          "subjectId": "carl",
+                          "children": [
+                            {
+                              "type": "TupleToUserSet",
+                              "name": "parent.manage_users",
+                              "result": false,
+                              "detail": "no matching tuples",
+                              "entityType": "organisation",
+                              "entityId": "acme",
+                              "subjectType": "user",
+                              "subjectId": "carl",
+                              "children": []
+                            },
+                            {
+                              "type": "Relation",
+                              "name": "user_manager",
+                              "result": false,
+                              "detail": "no matching tuple",
+                              "entityType": "organisation",
+                              "entityId": "acme",
+                              "subjectType": "user",
+                              "subjectId": "carl",
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "lookupEntity",
+        "entityIds": [
+          "acme",
+          "dept"
+        ]
+      },
+      {
+        "kind": "check",
+        "allowed": true,
+        "explain": {
+          "type": "Permission",
+          "name": "manage_content",
+          "result": true,
+          "detail": null,
+          "entityType": "organisation",
+          "entityId": "dept",
+          "subjectType": "user",
+          "subjectId": "kim",
+          "children": [
+            {
+              "type": "Expression",
+              "name": "or",
+              "result": true,
+              "detail": null,
+              "entityType": "organisation",
+              "entityId": "dept",
+              "subjectType": "user",
+              "subjectId": "kim",
+              "children": [
+                {
+                  "type": "Relation",
+                  "name": "content_manager",
+                  "result": false,
+                  "detail": "no matching tuple",
+                  "entityType": "organisation",
+                  "entityId": "dept",
+                  "subjectType": "user",
+                  "subjectId": "kim",
+                  "children": []
+                },
+                {
+                  "type": "TupleToUserSet",
+                  "name": "parent.manage_content",
+                  "result": true,
+                  "detail": null,
+                  "entityType": "organisation",
+                  "entityId": "dept",
+                  "subjectType": "user",
+                  "subjectId": "kim",
+                  "children": [
+                    {
+                      "type": "Permission",
+                      "name": "manage_content",
+                      "result": true,
+                      "detail": null,
+                      "entityType": "organisation",
+                      "entityId": "acme",
+                      "subjectType": "user",
+                      "subjectId": "kim",
+                      "children": [
+                        {
+                          "type": "Expression",
+                          "name": "or",
+                          "result": true,
+                          "detail": null,
+                          "entityType": "organisation",
+                          "entityId": "acme",
+                          "subjectType": "user",
+                          "subjectId": "kim",
+                          "children": [
+                            {
+                              "type": "TupleToUserSet",
+                              "name": "parent.manage_content",
+                              "result": false,
+                              "detail": "no matching tuples",
+                              "entityType": "organisation",
+                              "entityId": "acme",
+                              "subjectType": "user",
+                              "subjectId": "kim",
+                              "children": []
+                            },
+                            {
+                              "type": "Relation",
+                              "name": "content_manager",
+                              "result": true,
+                              "detail": "direct tuple",
+                              "entityType": "organisation",
+                              "entityId": "acme",
+                              "subjectType": "user",
+                              "subjectId": "kim",
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "check",
+        "allowed": false,
+        "explain": {
+          "type": "Permission",
+          "name": "direct_manage_users",
+          "result": false,
+          "detail": null,
+          "entityType": "organisation",
+          "entityId": "dept",
+          "subjectType": "user",
+          "subjectId": "ben",
+          "children": [
+            {
+              "type": "Relation",
+              "name": "user_manager",
+              "result": false,
+              "detail": "no matching tuple",
+              "entityType": "organisation",
+              "entityId": "dept",
+              "subjectType": "user",
+              "subjectId": "ben",
+              "children": []
+            }
+          ]
+        }
+      },
+      {
+        "kind": "check",
+        "allowed": false,
+        "explain": {
+          "type": "Permission",
+          "name": "direct_manage_content",
+          "result": false,
+          "detail": null,
+          "entityType": "organisation",
+          "entityId": "dept",
+          "subjectType": "user",
+          "subjectId": "kim",
+          "children": [
+            {
+              "type": "Relation",
+              "name": "content_manager",
+              "result": false,
+              "detail": "no matching tuple",
+              "entityType": "organisation",
+              "entityId": "dept",
+              "subjectType": "user",
+              "subjectId": "kim",
+              "children": []
+            }
+          ]
+        }
+      },
+      {
+        "kind": "check",
+        "allowed": false,
+        "explain": {
+          "type": "Permission",
+          "name": "direct_member",
+          "result": false,
+          "detail": null,
+          "entityType": "organisation",
+          "entityId": "dept",
+          "subjectType": "user",
+          "subjectId": "kim",
+          "children": [
+            {
+              "type": "Relation",
+              "name": "member",
+              "result": false,
+              "detail": "no matching tuple",
+              "entityType": "organisation",
+              "entityId": "dept",
+              "subjectType": "user",
+              "subjectId": "kim",
+              "children": []
+            }
+          ]
+        }
+      },
+      {
+        "kind": "check",
+        "allowed": true,
+        "explain": {
+          "type": "Permission",
+          "name": "is_member",
+          "result": true,
+          "detail": null,
+          "entityType": "organisation",
+          "entityId": "dept",
+          "subjectType": "user",
+          "subjectId": "kim",
+          "children": [
+            {
+              "type": "Expression",
+              "name": "or",
+              "result": true,
+              "detail": null,
+              "entityType": "organisation",
+              "entityId": "dept",
+              "subjectType": "user",
+              "subjectId": "kim",
+              "children": [
+                {
+                  "type": "Relation",
+                  "name": "member",
+                  "result": false,
+                  "detail": "no matching tuple",
+                  "entityType": "organisation",
+                  "entityId": "dept",
+                  "subjectType": "user",
+                  "subjectId": "kim",
+                  "children": []
+                },
+                {
+                  "type": "TupleToUserSet",
+                  "name": "parent.is_member",
+                  "result": true,
+                  "detail": null,
+                  "entityType": "organisation",
+                  "entityId": "dept",
+                  "subjectType": "user",
+                  "subjectId": "kim",
+                  "children": [
+                    {
+                      "type": "Permission",
+                      "name": "is_member",
+                      "result": true,
+                      "detail": null,
+                      "entityType": "organisation",
+                      "entityId": "acme",
+                      "subjectType": "user",
+                      "subjectId": "kim",
+                      "children": [
+                        {
+                          "type": "Expression",
+                          "name": "or",
+                          "result": true,
+                          "detail": null,
+                          "entityType": "organisation",
+                          "entityId": "acme",
+                          "subjectType": "user",
+                          "subjectId": "kim",
+                          "children": [
+                            {
+                              "type": "TupleToUserSet",
+                              "name": "parent.is_member",
+                              "result": false,
+                              "detail": "no matching tuples",
+                              "entityType": "organisation",
+                              "entityId": "acme",
+                              "subjectType": "user",
+                              "subjectId": "kim",
+                              "children": []
+                            },
+                            {
+                              "type": "Relation",
+                              "name": "member",
+                              "result": true,
+                              "detail": "direct tuple",
+                              "entityType": "organisation",
+                              "entityId": "acme",
+                              "subjectType": "user",
+                              "subjectId": "kim",
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
