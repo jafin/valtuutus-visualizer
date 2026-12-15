@@ -13,3 +13,5 @@ body { background: #14161d; color: #e6e8ee; font-family: Inter, system-ui, sans-
 .btn:disabled { opacity: .4; cursor: default; }
 .btn-on { background: #4a5170; }
 .btn-primary { background: #2d6a5a; border-color: #34c9a6; }
+.pane-gridline { box-shadow: 0 0 0 0.5px #2a3142; }
+.pane-gridline:hover, .pane-gridline:focus-visible, [data-grid][data-resizing] .pane-gridline:hover { box-shadow: 0 0 0 1.5px #34c9a6; outline: none; }

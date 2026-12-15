@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Cell, Grid, Gridline, useDefaultGridLayout } from 'react-resizable-panels'
 import type { Query, QueryResult } from './api/contract'
 import { useTransport } from './api/transport'
 import { CodeEditor, type Jump } from './components/CodeEditor'
@@ -12,6 +13,8 @@ import { CUSTOM, defaultExample, examples, findExample, pickerValue } from './ex
 import { useDebounced, useEngine, usePersistentState, useSchema } from './hooks'
 import { vttLanguage } from './vtt'
 
+const tracks = [{ id: 'first', minSize: '15' }, { id: 'second', minSize: '15' }]
+
 const panelTitle = 'px-5 pt-4 text-sm font-semibold tracking-widest text-slate-400'
 
 export default function App() {
@@ -24,6 +27,7 @@ export default function App() {
   const [evalError, setEvalError] = useState<string | null>(null)
   const [jump, setJump] = useState<Jump | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const paneLayout = useDefaultGridLayout({ id: 'vv.panes', storage: localStorage })
 
   const engine = useEngine()
   const { model, goodText, errors, failure } = useSchema(schema)
@@ -121,23 +125,29 @@ export default function App() {
         </div>
       </header>
       {banner && <div role="alert" className="border-b border-red-900 bg-red-950 px-5 py-1.5 text-sm text-red-300">{banner}</div>}
-      <main className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 divide-slate-800 [&>*]:border-slate-800 [&>*]:border-b [&>*:nth-child(odd)]:border-r">
-        <section className="flex min-h-0 flex-col">
+      <Grid
+        className="min-h-0 flex-1 border-b border-slate-800"
+        columns={tracks}
+        rows={tracks}
+        defaultLayout={paneLayout.defaultLayout}
+        onLayoutChanged={paneLayout.onLayoutChanged}
+      >
+        <Cell column={0} row={0} className="flex min-h-0 flex-col min-w-0 overflow-hidden">
           <h2 className={panelTitle}>SCHEMA</h2>
           <div className="min-h-0 flex-1 p-3">
             <CodeEditor value={schema} onChange={setSchema} errors={errors} extensions={[vttLanguage]} jump={jump} />
           </div>
-        </section>
-        <section className="flex min-h-0 flex-col">
+        </Cell>
+        <Cell column={1} row={0} className="flex min-h-0 flex-col min-w-0 overflow-hidden">
           <h2 className={panelTitle}>GRAPH</h2>
           <div className="min-h-0 flex-1">
             <GraphPreview model={model} onSelectLine={(line) => setJump({ line, nonce: Date.now() })} />
           </div>
-        </section>
-        <section className="min-h-0">
+        </Cell>
+        <Cell column={0} row={1} className="min-h-0 min-w-0 overflow-hidden">
           <TuplesPanel value={tuples} onChange={setTuples} parsed={parsed} model={model} onGenerate={loadSample} canGenerate={!!model} />
-        </section>
-        <section className="min-h-0">
+        </Cell>
+        <Cell column={1} row={1} className="min-h-0 min-w-0 overflow-hidden">
           <QueryPanel
             model={model}
             parsed={parsed}
@@ -146,8 +156,10 @@ export default function App() {
             onRemove={(i) => setQueries(queries.filter((_, j) => j !== i))}
             evalError={evalError}
           />
-        </section>
-      </main>
+        </Cell>
+        <Gridline type="column" column={1} className="pane-gridline" />
+        <Gridline type="row" row={1} className="pane-gridline" />
+      </Grid>
       <Legend />
     </div>
   )
