@@ -47,10 +47,12 @@ type Props = {
   entries: { query: Query; result?: QueryResult }[]
   onRun: (q: Query) => void
   onRemove: (index: number) => void
+  focused: Query | null
+  onFocus: (query: Query | null) => void
   evalError: string | null
 }
 
-export function QueryPanel({ model, parsed, entries, onRun, onRemove, evalError }: Props) {
+export function QueryPanel({ model, parsed, entries, onRun, onRemove, focused, onFocus, evalError }: Props) {
   const entities = model?.entities ?? []
   const withPerms = entities.filter((e) => e.permissions.length > 0)
   const [draft, setDraft] = useState<Draft>({ kind: 'check', entityType: '', entityId: '', permission: '', subjectType: '', subjectId: '' })
@@ -120,15 +122,20 @@ export function QueryPanel({ model, parsed, entries, onRun, onRemove, evalError 
           const allowed = e.result?.kind === 'check' ? e.result.allowed : e.result?.kind === 'error' ? false : null
           const bar = e.result?.kind === 'error' ? '#e0a23a' : allowed === false ? '#d9806b' : '#34c9a6'
           return (
-            <div key={i} className="rounded-lg border border-slate-700">
+            <div
+              key={i}
+              className={`cursor-pointer rounded-lg border ${e.query === focused ? 'border-slate-300' : 'border-slate-700 hover:border-slate-500'}`}
+              title={e.query === focused ? 'Click to stop highlighting this in the graph' : 'Click to highlight this in the graph'}
+              onClick={() => onFocus(e.query === focused ? null : e.query)}
+            >
               <div className="flex items-start justify-between gap-2 border-b border-slate-700 px-4 py-2">
                 <SentenceView sentence={describeQuery(e.query)} />
-                <button className="text-slate-500 hover:text-slate-200" title="Remove" onClick={() => onRemove(i)}>×</button>
+                <button className="text-slate-500 hover:text-slate-200" title="Remove" onClick={(ev) => { ev.stopPropagation(); onRemove(i) }}>×</button>
               </div>
               <div className="border-l-4 px-4 py-3 text-base" style={{ borderColor: e.result ? bar : '#475' }}>
                 {e.result ? <SentenceView sentence={narrate(e.query, e.result)} /> : <span className="text-slate-400">Running…</span>}
                 {raw && e.result && (
-                  <pre className="mt-2 max-h-64 overflow-auto rounded bg-black/30 p-2 text-xs text-slate-300">{JSON.stringify(e.result, null, 2)}</pre>
+                  <pre onClick={(ev) => ev.stopPropagation()} className="mt-2 cursor-auto max-h-64 overflow-auto rounded bg-black/30 p-2 text-xs text-slate-300">{JSON.stringify(e.result, null, 2)}</pre>
                 )}
               </div>
             </div>

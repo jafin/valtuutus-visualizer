@@ -7,6 +7,7 @@ import { GraphPreview } from './components/GraphPreview'
 import { QueryPanel } from './components/QueryPanel'
 import { Legend } from './components/Sentence'
 import { TuplesPanel } from './components/TuplesPanel'
+import { queryFocus } from './domain/focus'
 import { sampleData } from './domain/samples'
 import { parseTuples } from './domain/tuples'
 import { CUSTOM, defaultExample, examples, findExample, pickerValue } from './examples'
@@ -71,6 +72,13 @@ export default function App() {
   }, [evalKey, transport])
 
   const entries = queries.map((query, i) => ({ query, result: results[i] }))
+  const [focused, setFocused] = useState<Query | null>(null)
+  const focusedIndex = focused ? queries.indexOf(focused) : -1
+  const focusedResult = results[focusedIndex]
+  const focus = useMemo(
+    () => (model && focused && focusedIndex >= 0 ? queryFocus(model, focused, focusedResult) : null),
+    [model, focused, focusedIndex, focusedResult],
+  )
   const banner = (engine.error && `Could not start the ${engine.name} engine: ${engine.error}`) ?? failure ?? (errors.length ? `${errors.length} schema error${errors.length > 1 ? 's' : ''}. Showing the last valid graph. Line ${errors[0]!.line}: ${errors[0]!.message}` : null)
 
   async function upload(file: File) {
@@ -141,7 +149,7 @@ export default function App() {
         <Cell column={1} row={0} className="flex min-h-0 flex-col min-w-0 overflow-hidden">
           <h2 className={panelTitle}>GRAPH</h2>
           <div className="min-h-0 flex-1">
-            <GraphPreview model={model} onSelectLine={(line) => setJump({ line, nonce: Date.now() })} />
+            <GraphPreview model={model} focus={focus} onSelectLine={(line) => setJump({ line, nonce: Date.now() })} />
           </div>
         </Cell>
         <Cell column={0} row={1} className="min-h-0 min-w-0 overflow-hidden">
@@ -154,6 +162,8 @@ export default function App() {
             entries={entries}
             onRun={(q) => setQueries([q, ...queries])}
             onRemove={(i) => setQueries(queries.filter((_, j) => j !== i))}
+            focused={focused}
+            onFocus={setFocused}
             evalError={evalError}
           />
         </Cell>
