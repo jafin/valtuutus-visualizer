@@ -7,3 +7,4 @@ obj/
 *.user
 .worktrees/
 todo.md
+docs/

@@ -13,7 +13,7 @@ The React app talks to the engine through one `Transport` interface (`web/src/ap
 | WASM (default) | In the browser, from `server/Valtuutus.Visualizer.Wasm` | no parameter |
 | API | In the .NET API, over HTTP | `?transport=http` |
 
-Both call the same `VisualizerApi` in `server/Valtuutus.Visualizer.Core`. The JSON contract is in [docs/api-contract.md](docs/api-contract.md). The API is a dev and test harness.
+Both call the same `VisualizerApi` in `server/Valtuutus.Visualizer.Core`. The JSON contract is in [api-contract.md](api-contract.md). The API is a dev and test harness.
 
 ## Run it
 
