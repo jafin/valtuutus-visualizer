@@ -2,11 +2,12 @@
 
   <PropertyGroup>
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
-    <!-- Main-checkout layout: <repo>/server/Valtuutus.Visualizer.Core -> sibling checkout of valtuutus.
-         The second default covers the git worktree layout (.worktrees/<name>/server/...). -->
-    <ValtuutusRoot Condition="'$(ValtuutusRoot)' == '' And Exists('$(MSBuildThisFileDirectory)..\..\..\valtuutus\src')">$(MSBuildThisFileDirectory)..\..\..\valtuutus</ValtuutusRoot>
-    <ValtuutusRoot Condition="'$(ValtuutusRoot)' == '' And Exists('$(MSBuildThisFileDirectory)..\..\..\..\..\valtuutus\src')">$(MSBuildThisFileDirectory)..\..\..\..\..\valtuutus</ValtuutusRoot>
-    <ValtuutusRoot Condition="'$(ValtuutusRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\valtuutus</ValtuutusRoot>
+    <!-- Override with -p:ValtuutusRoot=... or the ValtuutusRoot environment variable (CI does).
+         Main checkout: <repo>/src/server/<project> -> sibling folder of the repo named valtuutus.
+         Git worktree: <repo>/.worktrees/<name>/src/server/<project> -> the same sibling folder. -->
+    <ValtuutusRoot Condition="'$(ValtuutusRoot)' == '' And Exists('$(MSBuildThisFileDirectory)..\..\..\..\valtuutus\src')">$(MSBuildThisFileDirectory)..\..\..\..\valtuutus</ValtuutusRoot>
+    <ValtuutusRoot Condition="'$(ValtuutusRoot)' == '' And Exists('$(MSBuildThisFileDirectory)..\..\..\..\..\..\valtuutus\src')">$(MSBuildThisFileDirectory)..\..\..\..\..\..\valtuutus</ValtuutusRoot>
+    <ValtuutusRoot Condition="'$(ValtuutusRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\valtuutus</ValtuutusRoot>
   </PropertyGroup>
 
   <ItemGroup>
