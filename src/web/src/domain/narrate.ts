@@ -1,13 +1,14 @@
 import type { ExplainNode, Query, QueryResult, SchemaModel } from '../api/contract'
 import type { ParsedTuples } from './tuples'
 
-export type SegmentKind = 'subject' | 'relation' | 'object' | 'text'
+export type SegmentKind = 'subject' | 'relation' | 'permission' | 'attribute' | 'object' | 'text'
 export type Segment = { kind: SegmentKind; text: string }
 export type Sentence = Segment[]
 
 const text = (t: string): Segment => ({ kind: 'text', text: t })
 const subject = (t: string): Segment => ({ kind: 'subject', text: t })
 const relation = (t: string): Segment => ({ kind: 'relation', text: t })
+const attribute = (t: string): Segment => ({ kind: 'attribute', text: t })
 const object = (t: string): Segment => ({ kind: 'object', text: t })
 
 export const sentenceText = (s: Sentence) => s.map((x) => x.text).join('')
@@ -103,8 +104,8 @@ const EXPLAINERS: Record<ExplainNode['type'], Explainer> = {
     },
   },
   Attribute: {
-    holds: (n) => fact([relation(n.name), text(' is true on '), object(entityRef(n))]),
-    fails: (n) => fact([relation(n.name), text(' is not true on '), object(entityRef(n))]),
+    holds: (n) => fact([attribute(n.name), text(' is true on '), object(entityRef(n))]),
+    fails: (n) => fact([attribute(n.name), text(' is not true on '), object(entityRef(n))]),
   },
   Function: {
     holds: (n) => fact([relation(n.name), text(' holds on '), object(entityRef(n))]),
@@ -207,6 +208,26 @@ export function describeQuery(q: Query): Sentence {
   }
 }
 
+/**
+ * Sentences name schema members without knowing which kind they are (a check can ask about a relation as well as a
+ * permission), so colour each name by what the schema declares it as. A name declared as different kinds on
+ * different entities keeps the relation colour.
+ */
+export function colourMembers(sentence: Sentence, model: SchemaModel | null): Sentence {
+  if (!model) return sentence
+  const kinds = new Map<string, Set<SegmentKind>>()
+  const add = (name: string, kind: SegmentKind) => (kinds.get(name) ?? kinds.set(name, new Set()).get(name)!).add(kind)
+  for (const e of model.entities) {
+    e.relations.forEach((r) => add(r.name, 'relation'))
+    e.permissions.forEach((p) => add(p.name, 'permission'))
+    e.attributes.forEach((a) => add(a.name, 'attribute'))
+  }
+  return sentence.map((s) => {
+    const k = s.kind === 'relation' ? kinds.get(s.text) : undefined
+    return k?.size === 1 ? { ...s, kind: [...k][0]! } : s
+  })
+}
+
 /** A subject-only type (an entity with an empty body, like `user`) reads fine as a bare id. Any other subject keeps its type. */
 export function subjectRef(model: SchemaModel | null, type: string, id: string, relation?: string): string {
   const entity = model?.entities.find((e) => e.name === type)
@@ -225,7 +246,7 @@ export function tupleSentences(p: ParsedTuples, model: SchemaModel | null): Sent
   const attrs = p.attributes.map<Sentence>((a) => [
     object(`${a.entityType}:${a.entityId}`),
     text(' has '),
-    relation(a.attribute),
+    attribute(a.attribute),
     text(` = ${JSON.stringify(a.value)}`),
   ])
   return [...rels, ...attrs]

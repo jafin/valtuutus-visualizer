@@ -3,7 +3,8 @@ import type { EvaluateRequest, EvaluateResponse, Query } from '../api/contract'
 import { allowedTree, deniedTree, exampleModel } from '../test/exampleModel'
 import organisationsFixture from '../test/fixtures/organisations.json'
 import projectsFixture from '../test/fixtures/projects.json'
-import { narrate, sentenceText, tupleSentences } from './narrate'
+import { colourMembers, narrate, sentenceText, tupleSentences } from './narrate'
+import { projectsModel } from '../test/projectsModel'
 import { parseTuples } from './tuples'
 
 const check = (subjectId: string): Query => ({
@@ -98,5 +99,23 @@ describe('tupleSentences', () => {
 
   it('shows a userset subject as type:id#relation', () => {
     expect(read('organisation:dept#member@organisation:acme#member')).toEqual(['organisation:acme#member is member of organisation:dept'])
+  })
+})
+
+describe('colourMembers', () => {
+  const kinds = (i: number) => {
+    const { request, response } = projectsFixture as Fixture
+    if (!response.ok) throw new Error('fixture should hold results')
+    const s = colourMembers(narrate(request.queries[i]!, response.results[i]!), projectsModel)
+    return s.filter((x) => x.kind !== 'text' && x.kind !== 'subject' && x.kind !== 'object').map((x) => `${x.text}:${x.kind}`)
+  }
+
+  it('colours permissions as permissions and relations as relations', () => {
+    expect(kinds(0)).toEqual(['admin:relation', 'org:relation', 'delete:permission'])
+  })
+
+  it('leaves a function name alone and a check on a relation stays a relation', () => {
+    expect(kinds(2)).toContain('isActiveStatus:relation')
+    expect(kinds(6)).toContain('member:relation')
   })
 })

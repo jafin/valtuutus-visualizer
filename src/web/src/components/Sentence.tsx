@@ -4,6 +4,8 @@ import { NODE_KINDS, SUBJECT_COLOR } from '../domain/nodeKinds'
 const CHIP_COLOR: Record<Exclude<SegmentKind, 'text'>, string> = {
   subject: SUBJECT_COLOR,
   relation: NODE_KINDS.relation.color,
+  permission: NODE_KINDS.permission.color,
+  attribute: NODE_KINDS.attribute.color,
   object: NODE_KINDS.entity.color,
 }
 
