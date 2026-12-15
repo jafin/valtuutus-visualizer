@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Query } from '../api/contract'
-import { allowedTree, deniedTree } from '../test/exampleModel'
-import { narrate, sentenceText } from './narrate'
+import { allowedTree, deniedTree, exampleModel } from '../test/exampleModel'
+import { narrate, sentenceText, tupleSentences } from './narrate'
+import { parseTuples } from './tuples'
 
 const check = (subjectId: string): Query => ({
   kind: 'check', entityType: 'organisation', entityId: 'dept', permission: 'manage_users', subjectType: 'user', subjectId,
@@ -34,5 +35,21 @@ describe('narrate', () => {
     )
     expect(sentenceText(narrate(q, { kind: 'lookupEntity', entityIds: [] }))).toBe('kim can manage_users on no organisation at all.')
     expect(sentenceText(narrate(q, { kind: 'error', message: 'boom' }))).toBe('Could not run this query: boom')
+  })
+})
+
+describe('tupleSentences', () => {
+  const read = (text: string) => tupleSentences(parseTuples(text), exampleModel).map(sentenceText)
+
+  it('keeps the type for a subject that is not subject-only', () => {
+    expect(read('organisation:dept#parent@organisation:acme')).toEqual(['organisation:acme is parent of organisation:dept'])
+  })
+
+  it('uses the bare id for a subject-only type', () => {
+    expect(read('organisation:acme#member@user:kim')).toEqual(['kim is member of organisation:acme'])
+  })
+
+  it('shows a userset subject as type:id#relation', () => {
+    expect(read('organisation:dept#member@organisation:acme#member')).toEqual(['organisation:acme#member is member of organisation:dept'])
   })
 })

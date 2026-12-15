@@ -1,4 +1,5 @@
-import type { ExplainNode, Query, QueryResult } from '../api/contract'
+import type { ExplainNode, Query, QueryResult, SchemaModel } from '../api/contract'
+import type { ParsedTuples } from './tuples'
 
 export type SegmentKind = 'subject' | 'relation' | 'object' | 'text'
 export type Segment = { kind: SegmentKind; text: string }
@@ -142,4 +143,28 @@ export function describeQuery(q: Query): Sentence {
     case 'lookupSubject':
       return [text('Which '), subject(q.subjectType), text(' can '), relation(q.permission), text(' on '), object(`${q.entityType}:${q.entityId}`), text('?')]
   }
+}
+
+/** A subject-only type (an entity with an empty body, like `user`) reads fine as a bare id. Any other subject keeps its type. */
+export function subjectRef(model: SchemaModel | null, type: string, id: string, relation?: string): string {
+  const entity = model?.entities.find((e) => e.name === type)
+  const subjectOnly = !!entity && !entity.relations.length && !entity.attributes.length && !entity.permissions.length
+  return `${subjectOnly && !relation ? id : `${type}:${id}`}${relation ? `#${relation}` : ''}`
+}
+
+export function tupleSentences(p: ParsedTuples, model: SchemaModel | null): Sentence[] {
+  const rels = p.relations.map<Sentence>((r) => [
+    subject(subjectRef(model, r.subjectType, r.subjectId, r.subjectRelation)),
+    text(' is '),
+    relation(r.relation),
+    text(' of '),
+    object(`${r.entityType}:${r.entityId}`),
+  ])
+  const attrs = p.attributes.map<Sentence>((a) => [
+    object(`${a.entityType}:${a.entityId}`),
+    text(' has '),
+    relation(a.attribute),
+    text(` = ${JSON.stringify(a.value)}`),
+  ])
+  return [...rels, ...attrs]
 }

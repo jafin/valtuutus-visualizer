@@ -96,7 +96,7 @@ export default function App() {
           </div>
         </section>
         <section className="min-h-0">
-          <TuplesPanel value={tuples} onChange={setTuples} parsed={parsed} onGenerate={loadSample} canGenerate={!!model} />
+          <TuplesPanel value={tuples} onChange={setTuples} parsed={parsed} model={model} onGenerate={loadSample} canGenerate={!!model} />
         </section>
         <section className="min-h-0">
           <QueryPanel

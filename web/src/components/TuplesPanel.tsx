@@ -2,29 +2,13 @@ import { useMemo } from 'react'
 import { CodeEditor } from './CodeEditor'
 import { SentenceView } from './Sentence'
 import type { ParsedTuples } from '../domain/tuples'
-import type { Sentence } from '../domain/narrate'
+import { tupleSentences } from '../domain/narrate'
+import type { SchemaModel } from '../api/contract'
 
-export function tupleSentences(p: ParsedTuples): Sentence[] {
-  const rels = p.relations.map<Sentence>((r) => [
-    { kind: 'subject', text: r.subjectId },
-    { kind: 'text', text: r.subjectRelation ? ` (${r.subjectType} ${r.subjectRelation}) is ` : ' is ' },
-    { kind: 'relation', text: r.relation },
-    { kind: 'text', text: ' of the ' },
-    { kind: 'object', text: `${r.entityType}:${r.entityId}` },
-  ])
-  const attrs = p.attributes.map<Sentence>((a) => [
-    { kind: 'object', text: `${a.entityType}:${a.entityId}` },
-    { kind: 'text', text: ' has ' },
-    { kind: 'relation', text: a.attribute },
-    { kind: 'text', text: ` = ${JSON.stringify(a.value)}` },
-  ])
-  return [...rels, ...attrs]
-}
+type Props = { value: string; onChange: (v: string) => void; parsed: ParsedTuples; model: SchemaModel | null; onGenerate: () => void; canGenerate: boolean }
 
-type Props = { value: string; onChange: (v: string) => void; parsed: ParsedTuples; onGenerate: () => void; canGenerate: boolean }
-
-export function TuplesPanel({ value, onChange, parsed, onGenerate, canGenerate }: Props) {
-  const sentences = useMemo(() => tupleSentences(parsed), [parsed])
+export function TuplesPanel({ value, onChange, parsed, model, onGenerate, canGenerate }: Props) {
+  const sentences = useMemo(() => tupleSentences(parsed, model), [parsed, model])
   const errors = useMemo(() => parsed.errors.map((e) => ({ line: e.line, column: 0, message: e.message })), [parsed])
   return (
     <div className="flex h-full flex-col">
