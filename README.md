@@ -37,7 +37,7 @@ dotnet run        # http://localhost:5180
 
 Then open `http://localhost:5173/?transport=http`. Vite proxies `/api` to port 5180.
 
-`pnpm build` runs `build:wasm` first, then builds the app into `web/dist`. Serve `dist` with any static host that sends `.wasm` as `application/wasm`.
+`pnpm build` runs `build:wasm` first, then builds the app into `web/dist`. `pnpm preview` serves it locally. In production, serve `dist` with any static host that sends `.wasm` as `application/wasm`.
 
 ## Why the WASM host targets net10.0
 
