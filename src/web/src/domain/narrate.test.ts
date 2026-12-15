@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { EvaluateRequest, EvaluateResponse, Query } from '../api/contract'
+import type { EvaluateRequest, EvaluateResponse, Query, SchemaModel } from '../api/contract'
 import { allowedTree, deniedTree, exampleModel } from '../test/exampleModel'
 import organisationsFixture from '../test/fixtures/organisations.json'
 import projectsFixture from '../test/fixtures/projects.json'
-import { colourMembers, narrate, sentenceText, tupleSentences } from './narrate'
+import { colourMembers, narrate, sentenceText, subjectRef, tupleSentences } from './narrate'
 import { projectsModel } from '../test/projectsModel'
 import { parseTuples } from './tuples'
 
@@ -13,7 +13,7 @@ const check = (subjectId: string): Query => ({
 
 describe('narrate', () => {
   it('explains an allowed check along the deciding branch only', () => {
-    const s = narrate(check('kim'), { kind: 'check', allowed: true, explain: allowedTree })
+    const s = narrate(check('kim'), { kind: 'check', allowed: true, explain: allowedTree }, exampleModel)
     expect(sentenceText(s)).toBe(
       'Yes. kim is user_manager of organisation:acme, so kim → manage_users on organisation:acme. ' +
         'organisation:acme is parent of organisation:dept, so kim → manage_users on organisation:dept.',
@@ -21,14 +21,14 @@ describe('narrate', () => {
   })
 
   it('explains a denied check by naming why every alternative failed', () => {
-    const s = narrate(check('ben'), { kind: 'check', allowed: false, explain: deniedTree })
+    const s = narrate(check('ben'), { kind: 'check', allowed: false, explain: deniedTree }, exampleModel)
     expect(sentenceText(s)).toBe(
       'No. ben is not user_manager of organisation:dept and organisation:dept has no parent, so ben cannot manage_users on organisation:dept.',
     )
   })
 
   it('tags segments so the UI can render chips', () => {
-    const s = narrate(check('ben'), { kind: 'check', allowed: false, explain: deniedTree })
+    const s = narrate(check('ben'), { kind: 'check', allowed: false, explain: deniedTree }, exampleModel)
     expect(s.filter((x) => x.kind === 'subject').map((x) => x.text)).toEqual(['ben', 'ben'])
     expect(s.filter((x) => x.kind === 'relation').map((x) => x.text)).toEqual(['user_manager', 'parent', 'manage_users'])
     expect(s.some((x) => x.kind === 'object' && x.text === 'organisation:dept')).toBe(true)
@@ -36,40 +36,40 @@ describe('narrate', () => {
 
   it('narrates lookups, empty lookups and errors', () => {
     const q: Query = { kind: 'lookupEntity', entityType: 'organisation', permission: 'manage_users', subjectType: 'user', subjectId: 'kim' }
-    expect(sentenceText(narrate(q, { kind: 'lookupEntity', entityIds: ['acme', 'dept'] }))).toBe(
+    expect(sentenceText(narrate(q, { kind: 'lookupEntity', entityIds: ['acme', 'dept'] }, exampleModel))).toBe(
       'kim can manage_users on: organisation:acme, organisation:dept',
     )
-    expect(sentenceText(narrate(q, { kind: 'lookupEntity', entityIds: [] }))).toBe('kim can manage_users on no organisation at all.')
-    expect(sentenceText(narrate(q, { kind: 'error', message: 'boom' }))).toBe('Could not run this query: boom')
+    expect(sentenceText(narrate(q, { kind: 'lookupEntity', entityIds: [] }, exampleModel))).toBe('kim can manage_users on no organisation at all.')
+    expect(sentenceText(narrate(q, { kind: 'error', message: 'boom' }, exampleModel))).toBe('Could not run this query: boom')
   })
 })
 
 type Fixture = { request: EvaluateRequest; response: EvaluateResponse }
 
 /** Every answer of a fixture captured from the real engine (see src/test/fixtures/capture.test.ts). */
-function answers(fixture: unknown): string[] {
+function answers(fixture: unknown, model: SchemaModel): string[] {
   const { request, response } = fixture as Fixture
   if (!response.ok) throw new Error('fixture holds a failed evaluation')
-  return request.queries.map((q, i) => sentenceText(narrate(q, response.results[i]!)))
+  return request.queries.map((q, i) => sentenceText(narrate(q, response.results[i]!, model)))
 }
 
 describe('narrate on real engine trees', () => {
   it('names the tuples and conditions behind every projects answer', () => {
-    expect(answers(projectsFixture)).toEqual([
-      'Yes. kim is admin of the org of project:apollo, so kim → delete on project:apollo.',
-      'Yes. carl is member of team:north and every member of team:north is member of project:apollo, so carl → view on project:apollo.',
-      'Yes. isActiveStatus holds on project:apollo and kim is admin of the org of project:apollo, so kim → edit on project:apollo.',
-      'No. isActiveStatus does not hold on project:gemini, so kim cannot edit on project:gemini.',
-      'Yes. ben is not banned of team:north, ben is member of team:north and ben is owner of team:north, so ben → negate_sibling_batch on team:north.',
-      'No. dana is banned of team:north, so dana cannot negate_sibling_batch on team:north.',
-      'Yes. carl is member of nested_group:inner, every member of nested_group:inner is member of nested_group:middle and ' +
-        'every member of nested_group:middle is member of nested_group:outer, so carl → member on nested_group:outer.',
-      'kim can edit on: project:apollo',
+    expect(answers(projectsFixture, projectsModel)).toEqual([
+      'Yes. user:kim is admin of the org of project:apollo, so user:kim → delete on project:apollo.',
+      'Yes. user:carl is member of team:north and every member of team:north is member of project:apollo, so user:carl → view on project:apollo.',
+      'Yes. isActiveStatus holds on project:apollo and user:kim is admin of the org of project:apollo, so user:kim → edit on project:apollo.',
+      'No. isActiveStatus does not hold on project:gemini, so user:kim cannot edit on project:gemini.',
+      'Yes. user:ben is not banned of team:north, user:ben is member of team:north and user:ben is owner of team:north, so user:ben → negate_sibling_batch on team:north.',
+      'No. user:dana is banned of team:north, so user:dana cannot negate_sibling_batch on team:north.',
+      'Yes. user:carl is member of nested_group:inner, every member of nested_group:inner is member of nested_group:middle and ' +
+        'every member of nested_group:middle is member of nested_group:outer, so user:carl → member on nested_group:outer.',
+      'user:kim can edit on: project:apollo',
     ])
   })
 
   it('walks the organisation tree one clause per object', () => {
-    expect(answers(organisationsFixture)).toEqual([
+    expect(answers(organisationsFixture, exampleModel)).toEqual([
       'Yes. ben is user_manager of organisation:acme, so ben → manage_users on organisation:acme. ' +
         'organisation:acme is parent of organisation:dept, so ben → manage_users on organisation:dept.',
       'No. organisation:acme has no parent and carl is not user_manager of organisation:acme, so carl cannot manage_users on organisation:acme. ' +
@@ -106,7 +106,7 @@ describe('colourMembers', () => {
   const kinds = (i: number) => {
     const { request, response } = projectsFixture as Fixture
     if (!response.ok) throw new Error('fixture should hold results')
-    const s = colourMembers(narrate(request.queries[i]!, response.results[i]!), projectsModel)
+    const s = colourMembers(narrate(request.queries[i]!, response.results[i]!, projectsModel), projectsModel)
     return s.filter((x) => x.kind !== 'text' && x.kind !== 'subject' && x.kind !== 'object').map((x) => `${x.text}:${x.kind}`)
   }
 
@@ -117,5 +117,16 @@ describe('colourMembers', () => {
   it('leaves a function name alone and a check on a relation stays a relation', () => {
     expect(kinds(2)).toContain('isActiveStatus:relation')
     expect(kinds(6)).toContain('member:relation')
+  })
+})
+
+describe('subjectRef', () => {
+  it('drops the type when the schema has only one subject-only type', () => {
+    expect(subjectRef(exampleModel, 'user', 'kim')).toBe('kim')
+  })
+
+  it('keeps it when two subject-only types could share an id', () => {
+    expect(subjectRef(projectsModel, 'user', 'kim')).toBe('user:kim')
+    expect(subjectRef(projectsModel, 'service_account', 'ci')).toBe('service_account:ci')
   })
 })

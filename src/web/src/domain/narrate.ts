@@ -1,4 +1,4 @@
-import type { ExplainNode, Query, QueryResult, SchemaModel } from '../api/contract'
+import type { EntityModel, ExplainNode, Query, QueryResult, SchemaModel } from '../api/contract'
 import type { ParsedTuples } from './tuples'
 
 export type SegmentKind = 'subject' | 'relation' | 'permission' | 'attribute' | 'object' | 'text'
@@ -141,8 +141,8 @@ function because(children: ExplainNode[], who: string, verdict: Verdict): Reason
   }))
 }
 
-function narrateCheck(q: Extract<Query, { kind: 'check' }>, allowed: boolean, root: ExplainNode): Sentence {
-  const who = q.subjectId
+function narrateCheck(q: Extract<Query, { kind: 'check' }>, allowed: boolean, root: ExplainNode, model: SchemaModel | null): Sentence {
+  const who = subjectRef(model, q.subjectType, q.subjectId)
   const verdict: Verdict = allowed ? 'holds' : 'fails'
   const r = explain(root, who, verdict)
   const at = `${q.entityType}:${q.entityId}`
@@ -156,17 +156,17 @@ function narrateCheck(q: Extract<Query, { kind: 'check' }>, allowed: boolean, ro
   ]
 }
 
-export function narrate(query: Query, result: QueryResult): Sentence {
+export function narrate(query: Query, result: QueryResult, model: SchemaModel | null): Sentence {
   if (result.kind === 'error') return [text(`Could not run this query: ${result.message}`)]
   switch (query.kind) {
     case 'check':
-      return result.kind === 'check' ? narrateCheck(query, result.allowed, result.explain) : mismatch()
+      return result.kind === 'check' ? narrateCheck(query, result.allowed, result.explain, model) : mismatch()
     case 'subjectPermission': {
       if (result.kind !== 'subjectPermission') return mismatch()
       const yes = Object.entries(result.permissions).filter(([, v]) => v).map(([k]) => [relation(k)])
       const no = Object.entries(result.permissions).filter(([, v]) => !v).map(([k]) => [relation(k)])
       return [
-        subject(query.subjectId),
+        subject(subjectRef(model, query.subjectType, query.subjectId)),
         text(' on '),
         object(`${query.entityType}:${query.entityId}`),
         text(yes.length ? ' can: ' : ' can do nothing'),
@@ -177,7 +177,7 @@ export function narrate(query: Query, result: QueryResult): Sentence {
     }
     case 'lookupEntity': {
       if (result.kind !== 'lookupEntity') return mismatch()
-      const head: Sentence = [subject(query.subjectId), text(' can '), relation(query.permission), text(' on')]
+      const head: Sentence = [subject(subjectRef(model, query.subjectType, query.subjectId)), text(' can '), relation(query.permission), text(' on')]
       return result.entityIds.length === 0
         ? [...head, text(' no '), object(query.entityType), text(' at all.')]
         : [...head, text(': '), ...join(result.entityIds.map((id) => [object(`${query.entityType}:${id}`)]), ', ')]
@@ -187,7 +187,7 @@ export function narrate(query: Query, result: QueryResult): Sentence {
       const head: Sentence = [text('Who can '), relation(query.permission), text(' on '), object(`${query.entityType}:${query.entityId}`)]
       return result.subjectIds.length === 0
         ? [...head, text('? Nobody.')]
-        : [...head, text('? '), ...join(result.subjectIds.map((id) => [subject(id)]), ', ')]
+        : [...head, text('? '), ...join(result.subjectIds.map((id) => [subject(subjectRef(model, query.subjectType, id))]), ', ')]
     }
   }
 }
@@ -195,14 +195,15 @@ export function narrate(query: Query, result: QueryResult): Sentence {
 const mismatch = (): Sentence => [text('The server returned a different kind of answer than the question asked.')]
 
 /** The question as a chip sentence, for display above the answer. */
-export function describeQuery(q: Query): Sentence {
+export function describeQuery(q: Query, model: SchemaModel | null): Sentence {
+  const who = 'subjectId' in q ? subjectRef(model, q.subjectType, q.subjectId) : ''
   switch (q.kind) {
     case 'check':
-      return [text('Is '), subject(q.subjectId), text(' allowed to '), relation(q.permission), text(' on '), object(`${q.entityType}:${q.entityId}`), text('?')]
+      return [text('Is '), subject(who), text(' allowed to '), relation(q.permission), text(' on '), object(`${q.entityType}:${q.entityId}`), text('?')]
     case 'subjectPermission':
-      return [text('What can '), subject(q.subjectId), text(' do on '), object(`${q.entityType}:${q.entityId}`), text('?')]
+      return [text('What can '), subject(who), text(' do on '), object(`${q.entityType}:${q.entityId}`), text('?')]
     case 'lookupEntity':
-      return [text('Which '), object(q.entityType), text(' can '), subject(q.subjectId), text(' '), relation(q.permission), text('?')]
+      return [text('Which '), object(q.entityType), text(' can '), subject(who), text(' '), relation(q.permission), text('?')]
     case 'lookupSubject':
       return [text('Which '), subject(q.subjectType), text(' can '), relation(q.permission), text(' on '), object(`${q.entityType}:${q.entityId}`), text('?')]
   }
@@ -228,11 +229,16 @@ export function colourMembers(sentence: Sentence, model: SchemaModel | null): Se
   })
 }
 
-/** A subject-only type (an entity with an empty body, like `user`) reads fine as a bare id. Any other subject keeps its type. */
+const isSubjectOnly = (e: EntityModel) => !e.relations.length && !e.attributes.length && !e.permissions.length
+
+/**
+ * A subject of the schema's only subject-only type (an entity with an empty body, like `user`) reads fine as a bare id.
+ * With two such types (`user` and `service_account`) a bare id could be either, so every subject keeps its type.
+ */
 export function subjectRef(model: SchemaModel | null, type: string, id: string, relation?: string): string {
-  const entity = model?.entities.find((e) => e.name === type)
-  const subjectOnly = !!entity && !entity.relations.length && !entity.attributes.length && !entity.permissions.length
-  return `${subjectOnly && !relation ? id : `${type}:${id}`}${relation ? `#${relation}` : ''}`
+  const subjectOnly = model?.entities.filter(isSubjectOnly) ?? []
+  const bare = !relation && subjectOnly.length === 1 && subjectOnly[0]!.name === type
+  return `${bare ? id : `${type}:${id}`}${relation ? `#${relation}` : ''}`
 }
 
 export function tupleSentences(p: ParsedTuples, model: SchemaModel | null): Sentence[] {

@@ -29,7 +29,7 @@ describe('instanceGraph from real Explain trees and the projects tuples', () => 
     expect(edgesOf(1)).toEqual(expect.arrayContaining([
       'user:carl -member or admin-> organization:acme (missing) false',
     ]))
-    expect(graphOf(0).nodes.find((n) => n.id === 'user:kim')?.label).toBe('kim')
+    expect(graphOf(0).nodes.find((n) => n.id === 'user:kim')?.label).toBe('user:kim')
   })
 
   it('carl view apollo: follows the userset through team:north', () => {

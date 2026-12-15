@@ -1,6 +1,5 @@
 import type { ExplainNode, Query, SchemaModel } from '../api/contract'
 import { fnAttributes } from './focus'
-import { subjectRef } from './narrate'
 import type { ParsedTuples } from './tuples'
 
 /** Something the engine read off an object on the way: an attribute value, or a fn over attribute values. */
@@ -28,8 +27,7 @@ export function instanceGraph(query: Check, allowed: boolean, explain: ExplainNo
 
   const node = (id: string, kind: InstanceNode['kind'] = 'object') => {
     if (!nodes.has(id)) {
-      const [type = '', ident = ''] = id.split(':')
-      nodes.set(id, { id, kind, label: kind === 'subject' ? subjectRef(model, type, ident) : id, facts: [] })
+      nodes.set(id, { id, kind, label: id, facts: [] })
     }
     return nodes.get(id)!
   }

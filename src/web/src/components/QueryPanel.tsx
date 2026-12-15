@@ -129,11 +129,11 @@ export function QueryPanel({ model, parsed, entries, onRun, onRemove, focused, o
               onClick={() => onFocus(e.query === focused ? null : e.query)}
             >
               <div className="flex items-start justify-between gap-2 border-b border-slate-700 px-4 py-2">
-                <SentenceView sentence={colourMembers(describeQuery(e.query), model)} />
+                <SentenceView sentence={colourMembers(describeQuery(e.query, model), model)} />
                 <button className="text-slate-500 hover:text-slate-200" title="Remove" onClick={(ev) => { ev.stopPropagation(); onRemove(i) }}>×</button>
               </div>
               <div className="border-l-4 px-4 py-3 text-base" style={{ borderColor: e.result ? bar : '#475' }}>
-                {e.result ? <SentenceView sentence={colourMembers(narrate(e.query, e.result), model)} /> : <span className="text-slate-400">Running…</span>}
+                {e.result ? <SentenceView sentence={colourMembers(narrate(e.query, e.result, model), model)} /> : <span className="text-slate-400">Running…</span>}
                 {raw && e.result && (
                   <pre onClick={(ev) => ev.stopPropagation()} className="mt-2 cursor-auto max-h-64 overflow-auto rounded bg-black/30 p-2 text-xs text-slate-300">{JSON.stringify(e.result, null, 2)}</pre>
                 )}
