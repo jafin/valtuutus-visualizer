@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BaseEdge, Background, EdgeLabelRenderer, Handle, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react'
+import { Background, Handle, MarkerType, Position, ReactFlow, type Edge, type Node, type NodeProps } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import type { SchemaModel } from '../api/contract'
 import { edgeOutcome, focusHighlight, type Focus, type Highlight } from '../domain/focus'
 import { buildGraph, dependencySubgraph, type Graph, type GraphNode } from '../domain/graph'
-import { layoutGraph, nodeWidth, NODE_HEIGHT, type Layout, type Point, type RoutedEdge } from '../domain/layout'
+import { layoutGraph, nodeWidth, NODE_HEIGHT, type Layout } from '../domain/layout'
+import type { InstanceGraph } from '../domain/instance'
 import { NODE_KINDS } from '../domain/nodeKinds'
+import { edgeTypes, FAIL, PASS, type Emphasis, type RoutedEdgeData } from './edges'
+import { InstanceView } from './InstanceView'
 
-/** Whether a node is in the highlight, and if the engine reached it, whether it held. */
-type Emphasis = 'none' | 'off' | 'on' | 'unreached'
 type NodeData = { node: GraphNode; emphasis: Emphasis; outcome?: boolean; selected: boolean }
 
-const PASS = '#34c9a6'
-const FAIL = '#d9806b'
 const OPACITY: Record<Emphasis, number> = { none: 1, on: 1, unreached: 0.5, off: 0.15 }
 
 function SchemaNode({ data }: NodeProps<Node<NodeData>>) {
@@ -40,76 +39,20 @@ function SchemaNode({ data }: NodeProps<Node<NodeData>>) {
   )
 }
 
-type RoutedEdgeData = { route?: RoutedEdge; text?: string; dashed: boolean; emphasis: Emphasis; outcome?: boolean }
-
-const CORNER = 8
-
-/** Polyline through ELK's route with rounded corners. */
-function routePath(points: Point[]): string {
-  const [first, ...rest] = points
-  if (!first) return ''
-  let d = `M ${first.x} ${first.y}`
-  rest.forEach((p, i) => {
-    const prev = points[i]!
-    const next = rest[i + 1]
-    if (!next) return void (d += ` L ${p.x} ${p.y}`)
-    const r = Math.min(CORNER, Math.hypot(p.x - prev.x, p.y - prev.y) / 2, Math.hypot(next.x - p.x, next.y - p.y) / 2)
-    const toward = (a: Point, b: Point): Point => {
-      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
-      return { x: a.x + ((b.x - a.x) / len) * r, y: a.y + ((b.y - a.y) / len) * r }
-    }
-    const a = toward(p, prev)
-    const b = toward(p, next)
-    d += ` L ${a.x} ${a.y} Q ${p.x} ${p.y} ${b.x} ${b.y}`
-  })
-  return d
-}
-
-/** Draws the route ELK computed, and its label at the spot ELK reserved, so neither lands on a node. */
-function ElkEdge({ id, data, markerEnd, style }: EdgeProps<Edge<RoutedEdgeData>>) {
-  if (!data?.route) return null
-  const { route, text, dashed, emphasis, outcome } = data
-  const stroke = outcome === undefined ? '#8a90a2' : outcome ? PASS : FAIL
-  const opacity = emphasis === 'off' ? 0.15 : 1
-  return (
-    <>
-      <BaseEdge
-        id={id}
-        path={routePath(route.points)}
-        markerEnd={markerEnd}
-        style={{ ...style, stroke, strokeWidth: outcome === undefined ? 1 : 2.5, strokeDasharray: dashed ? '6 4' : undefined, opacity }}
-      />
-      {text && route.label && (
-        <EdgeLabelRenderer>
-          <div
-            className="absolute rounded bg-[#14161d] px-1 text-center text-[11px] leading-4 text-slate-300"
-            style={{
-              transform: `translate(${route.label.x}px, ${route.label.y}px)`,
-              width: route.label.width,
-              height: route.label.height,
-              opacity,
-            }}
-          >
-            {text}
-          </div>
-        </EdgeLabelRenderer>
-      )}
-    </>
-  )
-}
-
 const nodeTypes = { schema: SchemaNode }
-const edgeTypes = { routed: ElkEdge }
 
 /** Only the highlighted part, for laying out on its own. */
 function restrict(graph: Graph, h: Highlight): Graph {
   return { nodes: graph.nodes.filter((n) => h.nodes.has(n.id)), edges: graph.edges.filter((e) => h.edges.has(e.id)) }
 }
 
-export function GraphPreview({ model, focus, onSelectLine }: { model: SchemaModel | null; focus: Focus | null; onSelectLine: (line: number) => void }) {
+type Props = { model: SchemaModel | null; focus: Focus | null; instance: InstanceGraph | null; onSelectLine: (line: number) => void }
+
+export function GraphPreview({ model, focus, instance, onSelectLine }: Props) {
   const full = useMemo(() => (model ? buildGraph(model) : null), [model])
   const [selected, setSelected] = useState<string | null>(null)
   const [hideRest, setHideRest] = useState(false)
+  const [view, setView] = useState<'schema' | 'objects'>('schema')
 
   useEffect(() => setSelected(null), [full, focus])
 
@@ -164,22 +107,33 @@ export function GraphPreview({ model, focus, onSelectLine }: { model: SchemaMode
 
   if (!model) return <p className="p-6 text-slate-400">Waiting for a valid schema.</p>
 
+  const objects = view === 'objects' && !!instance
+
   return (
     <div className="relative h-full">
-      {highlight && (
+      {(highlight || instance) && (
         <div className="absolute top-2 right-3 z-10 flex items-center gap-3 text-xs text-slate-300">
-          {trace && trace.trace.size > 0 && (
+          {(objects || (trace && trace.trace.size > 0)) && (
             <span className="flex items-center gap-3">
               <span className="flex items-center gap-1"><span className="inline-block size-2.5 rounded-full" style={{ background: PASS }} />held</span>
               <span className="flex items-center gap-1"><span className="inline-block size-2.5 rounded-full" style={{ background: FAIL }} />did not hold</span>
-              <span className="opacity-60">faded: not reached</span>
+              <span className="opacity-60">{objects ? 'dashed: no such tuple' : 'faded: not reached'}</span>
             </span>
           )}
-          <button className={`btn ${hideRest ? 'btn-on' : ''}`} onClick={() => setHideRest(!hideRest)}>
-            {hideRest ? 'Show whole schema' : 'Hide the rest'}
-          </button>
+          {instance && (
+            <span className="flex">
+              <button className={`btn rounded-r-none ${objects ? '' : 'btn-on'}`} onClick={() => setView('schema')}>Schema</button>
+              <button className={`btn rounded-l-none border-l-0 ${objects ? 'btn-on' : ''}`} onClick={() => setView('objects')}>People and objects</button>
+            </span>
+          )}
+          {!objects && highlight && (
+            <button className={`btn ${hideRest ? 'btn-on' : ''}`} onClick={() => setHideRest(!hideRest)}>
+              {hideRest ? 'Show whole schema' : 'Hide the rest'}
+            </button>
+          )}
         </div>
       )}
+      {objects ? <InstanceView graph={instance} /> : (
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -198,6 +152,7 @@ export function GraphPreview({ model, focus, onSelectLine }: { model: SchemaMode
       >
         <Background gap={18} color="#2a2e3a" />
       </ReactFlow>
+      )}
     </div>
   )
 }

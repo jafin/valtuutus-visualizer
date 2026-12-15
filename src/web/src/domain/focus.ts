@@ -72,7 +72,7 @@ function traceExplain(model: SchemaModel, node: ExplainNode, trace: Map<string, 
   }
 }
 
-function fnAttributes(entity: EntityModel, fn: string): string[] {
+export function fnAttributes(entity: EntityModel, fn: string): string[] {
   const found = new Set<string>()
   const visit = (x: Expr): void => {
     if (x.kind === 'or' || x.kind === 'and') x.children.forEach(visit)

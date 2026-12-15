@@ -8,6 +8,7 @@ import { QueryPanel } from './components/QueryPanel'
 import { Legend } from './components/Sentence'
 import { TuplesPanel } from './components/TuplesPanel'
 import { queryFocus } from './domain/focus'
+import { instanceGraph } from './domain/instance'
 import { sampleData } from './domain/samples'
 import { parseTuples } from './domain/tuples'
 import { CUSTOM, defaultExample, examples, findExample, pickerValue } from './examples'
@@ -79,6 +80,13 @@ export default function App() {
     () => (model && focused && focusedIndex >= 0 ? queryFocus(model, focused, focusedResult) : null),
     [model, focused, focusedIndex, focusedResult],
   )
+  const instance = useMemo(
+    () =>
+      model && focused?.kind === 'check' && focusedIndex >= 0 && focusedResult?.kind === 'check'
+        ? instanceGraph(focused, focusedResult.allowed, focusedResult.explain, parsed, model)
+        : null,
+    [model, focused, focusedIndex, focusedResult, parsed],
+  )
   const banner = (engine.error && `Could not start the ${engine.name} engine: ${engine.error}`) ?? failure ?? (errors.length ? `${errors.length} schema error${errors.length > 1 ? 's' : ''}. Showing the last valid graph. Line ${errors[0]!.line}: ${errors[0]!.message}` : null)
 
   async function upload(file: File) {
@@ -149,7 +157,7 @@ export default function App() {
         <Cell column={1} row={0} className="flex min-h-0 flex-col min-w-0 overflow-hidden">
           <h2 className={panelTitle}>GRAPH</h2>
           <div className="min-h-0 flex-1">
-            <GraphPreview model={model} focus={focus} onSelectLine={(line) => setJump({ line, nonce: Date.now() })} />
+            <GraphPreview model={model} focus={focus} instance={instance} onSelectLine={(line) => setJump({ line, nonce: Date.now() })} />
           </div>
         </Cell>
         <Cell column={0} row={1} className="min-h-0 min-w-0 overflow-hidden">
