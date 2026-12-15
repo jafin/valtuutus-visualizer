@@ -41,7 +41,7 @@ Then open `http://localhost:5173/?transport=http`. Vite proxies `/api` to port 5
 
 ## Why the WASM host targets net10.0
 
-The Valtuutus NuGet packages ship a `lib/net11.0` asset built with `runtime-async`, and `lib/net9.0` and `lib/net10.0` assets without it. The browser-wasm Mono runtime in SDK 11.0.101 throws `InvalidProgramException` on that IL. The WASM host targets `net10.0`, so it takes the `lib/net10.0` asset.
+The package's `lib/net11.0` asset is compiled with runtime-async, which the browser-wasm runtime cannot execute (the Mono runtime in SDK 11.0.101 throws `InvalidProgramException` on that IL). `lib/net9.0` and `lib/net10.0` are compiled without it. The WASM host targets `net10.0`, so it takes the `lib/net10.0` asset.
 
 `Valtuutus.Visualizer.Core` targets both `net10.0` and `net11.0`. The API stays on `net11.0`.
 
