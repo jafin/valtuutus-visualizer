@@ -1,10 +1,10 @@
 # Valtuutus Visualizer
 
+A web app for reading a [Valtuutus](https://github.com/valtuutus/valtuutus) schema. Paste a schema and the app draws it as a graph. Add tuples and run queries, and it answers each one in plain English with the reasoning behind it.
+
 **Try it online at https://jafin.github.io/valtuutus-visualizer/**. It runs entirely in your browser.
 
 [![The Valtuutus Visualizer showing a schema, its tuples, the path behind one answer, and plain-English answers](docs/screenshot.jpg)](https://jafin.github.io/valtuutus-visualizer/)
-
-A web app for reading a [Valtuutus](https://github.com/valtuutus/valtuutus) schema. Paste a schema and the app draws it as a graph. Add tuples and run queries, and it answers each one in plain English with the reasoning behind it.
 
 The Valtuutus engine is C#. The app compiles it to WebAssembly.
 
