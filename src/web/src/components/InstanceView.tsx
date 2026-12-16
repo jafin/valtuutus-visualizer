@@ -6,7 +6,9 @@ import { NODE_KINDS, SUBJECT_COLOR } from '../domain/nodeKinds'
 import { edgeTypes, FAIL, outcomeGlyph, PASS, type RoutedEdgeData } from './edges'
 
 /** Facts sit inside the pill after the label, so the layout sizes the node from both. */
-const factText = (f: InstanceFact) => (f.permission ? `${outcomeGlyph(f.held)} ${f.text}` : f.text)
+const factText = (f: InstanceFact) => (f.permission ? `${outcomeGlyph(f.held === true)} ${f.text}` : f.text)
+const factColor = (f: InstanceFact) => (f.held === undefined ? NEUTRAL : f.held ? PASS : FAIL)
+const NEUTRAL = '#94a3b8'
 const RELATION = NODE_KINDS.relation.color
 const edgeText = (e: InstanceEdge) => (e.missing ? `no ${e.label}` : e.label)
 const sizingLabel = (n: InstanceNode) => [n.label, ...n.facts.map(factText)].join('   ')
@@ -28,10 +30,10 @@ function ObjectNode({ data }: NodeProps<Node<{ node: InstanceNode }>>) {
       {n.facts.map((f, i) => (
         f.permission ? (
           <span key={i} className="rounded bg-[#14161d] px-1.5 text-xs font-semibold" style={{ color: NODE_KINDS.permission.color }}>
-            <span style={{ color: f.held ? PASS : FAIL }}>{outcomeGlyph(f.held)}</span> {f.text}
+            <span style={{ color: factColor(f) }}>{outcomeGlyph(f.held === true)}</span> {f.text}
           </span>
         ) : (
-          <span key={i} className="rounded bg-[#14161d99] px-1.5 text-xs" style={{ color: f.held ? PASS : FAIL }}>
+          <span key={i} className="rounded bg-[#14161d99] px-1.5 text-xs" style={{ color: factColor(f) }}>
             {f.text}
           </span>
         )
