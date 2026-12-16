@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="Valtuutus Visualizer logo" width="200"></p>
+
 # Valtuutus Visualizer
 
 A web app for reading a [Valtuutus](https://github.com/valtuutus/valtuutus) schema. Paste a schema and the app draws it as a graph. Add tuples and run queries, and it answers each one in plain English with the reasoning behind it.
