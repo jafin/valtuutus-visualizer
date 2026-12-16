@@ -3,6 +3,11 @@ name: Pages
 on:
   push:
     branches: [main]
+    # Changes that cannot alter the site do not deploy, so they take no version tag.
+    paths-ignore:
+      - README.md
+      - docs/**
+      - .gitignore
   workflow_dispatch:
 
 permissions:
