@@ -75,9 +75,6 @@ Then open `http://localhost:5173/?transport=http`. Vite proxies `/api` to port 5
 The package's `lib/net11.0` asset is compiled with runtime-async, which the browser-wasm runtime cannot execute (the Mono runtime in SDK 11.0.101 throws `InvalidProgramException` on that IL). `lib/net9.0` and `lib/net10.0` are compiled without it. The WASM host targets `net10.0`, so it takes the `lib/net10.0` asset.
 
 `Valtuutus.Visualizer.Core` targets both `net10.0` and `net11.0`. The API stays on `net11.0`.
-
-The engine runs on the interpreter. The `wasm-tools` workload is not needed. Measured in Chrome against a local static server, the engine is ready about 0.7 s after navigation, and the framework files total about 2 MB compressed.
-
 ## Tests
 
 ```sh
