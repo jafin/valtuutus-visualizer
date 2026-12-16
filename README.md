@@ -55,10 +55,3 @@ cd src/web && pnpm test
 cd src/web && pnpm lint
 ```
 
-## Deploy
-
-The site is published at https://jafin.github.io/valtuutus-visualizer/. The workflow `.github/workflows/pages.yml` builds and deploys it on each push to `main`, and on demand from the Actions tab.
-
-One-time setup: in the repo settings, under Pages, set Source to "GitHub Actions".
-
-The build restores the Valtuutus packages from nuget.org. Their version is the `ValtuutusVersion` property in `src/server/Directory.Build.props`. To move the site to a newer engine, change it in a commit. The job runs the server and web tests and the lint before it builds with `VITE_BASE=/valtuutus-visualizer/`.
