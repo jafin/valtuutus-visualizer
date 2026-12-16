@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Valtuutus.Visualizer.Core;
 
-// Wire types for api-contract.md. JSON is camelCase.
+// Wire types, mirrored by src/web/src/api/contract.ts. JSON is camelCase.
 
 public sealed record LangError(int Line, int Column, string Message);
 
