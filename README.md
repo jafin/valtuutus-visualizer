@@ -4,6 +4,35 @@ A web app for reading a [Valtuutus](https://github.com/valtuutus/valtuutus) sche
 
 The Valtuutus engine is C#. The app compiles it to WebAssembly and runs it in the browser, so it needs no backend.
 
+## What Valtuutus is
+
+Valtuutus is a .NET authorization library. It answers the question "is this user allowed to do this to that object?" with relationship-based access control (ReBAC), the model of Google's Zanzibar paper. Access comes from how users and objects relate, not from fixed roles.
+
+A Valtuutus setup has three parts:
+
+- **A schema** declares the entity types, how they can relate, and the rules for each permission:
+
+  ```
+  entity user {}
+  entity organization {
+      relation admin @user;
+  }
+  entity project {
+      relation org @organization;
+      relation owner @user;
+      permission delete := org.admin or owner;
+  }
+  ```
+
+  A permission combines relations with `and`, `or` and `not`. It can follow a relation to another object, as in `org.admin`. It can also test attributes, such as `public` or `status`, through functions.
+- **Tuples** are the facts. `organization:acme#admin@user:kim` says kim is an admin of acme, and `project:apollo#org@organization:acme` says acme owns apollo. Attributes hold values, such as `project:apollo$public = true`.
+- **Queries** ask the engine about those facts:
+  - A check asks "can kim delete apollo?". Here the answer is yes, because kim is an admin of apollo's org.
+  - A subject permission lookup asks what kim can do on apollo.
+  - A lookup asks which projects kim can delete, or who can delete apollo.
+
+The engine evaluates each query against the stored tuples, from memory or from a database. It can also return an explanation of how it reached its answer. This app draws that explanation.
+
 ## Two transports
 
 The React app talks to the engine through one `Transport` interface (`src/web/src/api/transport.ts`). The header shows which one is active.
