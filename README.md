@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/logo.png" alt="Valtuutus Visualizer logo" width="200"></p>
+<p align="center"><img src="assets/logo.png" alt="Valtuutus Visualizer logo" width="200"></p>
 
 # Valtuutus Visualizer
 
