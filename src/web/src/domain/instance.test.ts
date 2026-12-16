@@ -38,7 +38,7 @@ describe('instanceGraph from real Explain trees and the projects tuples', () => 
 
   it('kim edit gemini: shows the attribute value the fn read, and nothing it skipped', () => {
     const g = graphOf(3)
-    expect(g.nodes.find((n) => n.id === 'project:gemini')).toMatchObject({ outcome: false, facts: [{ text: 'isActiveStatus(status = 2)', held: false }] })
+    expect(g.nodes.find((n) => n.id === 'project:gemini')).toMatchObject({ outcome: false, facts: [{ text: 'edit', held: false, permission: true }, { text: 'isActiveStatus(status = 2)', held: false }] })
     expect(g.edges).toEqual([])
   })
 
@@ -48,5 +48,20 @@ describe('instanceGraph from real Explain trees and the projects tuples', () => 
       'nested_group:middle -member-> nested_group:outer -',
       'nested_group:inner -member-> nested_group:middle -',
     ]))
+  })
+})
+
+describe('the asked permission', () => {
+  const ruleOf = (i: number) => graphOf(i).rule!.parts.map((p) => (p.term ? `${p.text}:${p.held ?? '-'}` : p.text)).join('')
+
+  it('sits on the target object as a chip, first among its facts', () => {
+    expect(graphOf(0).nodes.find((n) => n.id === 'project:apollo')?.facts[0]).toEqual({ text: 'delete', held: true, permission: true })
+    expect(graphOf(3).nodes.find((n) => n.id === 'project:gemini')?.facts[0]).toEqual({ text: 'edit', held: false, permission: true })
+  })
+
+  it('shows its rule with each term coloured by what the engine decided, and skipped terms left plain', () => {
+    expect(graphOf(0).rule?.permission).toBe('delete')
+    expect(ruleOf(0)).toBe('org.admin:true or team.owner:false')
+    expect(ruleOf(3)).toBe('(org.admin:- or team.member:-) and isActiveStatus:false(status:-)')
   })
 })

@@ -49,7 +49,7 @@ function ElkEdge({ id, data, markerEnd, style }: EdgeProps<Edge<RoutedEdgeData>>
       {text && route.label && (
         <EdgeLabelRenderer>
           <div
-            className="absolute rounded bg-[#14161d] px-1 text-center text-[11px] leading-4 text-slate-300"
+            className="absolute rounded bg-[#14161d] px-1 text-center text-[11px] leading-4 whitespace-nowrap text-slate-300"
             style={{
               transform: `translate(${route.label.x}px, ${route.label.y}px)`,
               width: route.label.width,

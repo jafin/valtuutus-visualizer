@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Background, Handle, MarkerType, Position, ReactFlow, type Edge, type Node, type NodeProps } from '@xyflow/react'
-import type { InstanceGraph, InstanceNode } from '../domain/instance'
+import type { InstanceFact, InstanceGraph, InstanceNode, Rule } from '../domain/instance'
 import { layoutGraph, nodeWidth, NODE_HEIGHT, type Layout } from '../domain/layout'
 import { NODE_KINDS, SUBJECT_COLOR } from '../domain/nodeKinds'
 import { edgeTypes, FAIL, PASS, type RoutedEdgeData } from './edges'
 
 /** Facts sit inside the pill after the label, so the layout sizes the node from both. */
-const sizingLabel = (n: InstanceNode) => [n.label, ...n.facts.map((f) => f.text)].join('   ')
+const factText = (f: InstanceFact) => (f.permission ? `${f.held ? '✓' : '✗'} ${f.text}` : f.text)
+const sizingLabel = (n: InstanceNode) => [n.label, ...n.facts.map(factText)].join('   ')
 
 function ObjectNode({ data }: NodeProps<Node<{ node: InstanceNode }>>) {
   const n = data.node
@@ -23,8 +24,12 @@ function ObjectNode({ data }: NodeProps<Node<{ node: InstanceNode }>>) {
       <Handle type="target" position={Position.Left} className="!opacity-0" />
       <span className="font-semibold">{n.label}</span>
       {n.facts.map((f, i) => (
-        <span key={i} className="rounded px-1.5 text-xs" style={{ background: '#14161d99', color: f.held ? PASS : FAIL }}>
-          {f.text}
+        <span
+          key={i}
+          className={`rounded px-1.5 text-xs ${f.permission ? 'font-semibold' : ''}`}
+          style={f.permission ? { background: f.held ? PASS : FAIL, color: '#14161d' } : { background: '#14161d99', color: f.held ? PASS : FAIL }}
+        >
+          {factText(f)}
         </span>
       ))}
       <Handle type="source" position={Position.Right} className="!opacity-0" />
@@ -33,6 +38,21 @@ function ObjectNode({ data }: NodeProps<Node<{ node: InstanceNode }>>) {
 }
 
 const nodeTypes = { object: ObjectNode }
+
+/** The asked permission's rule, each term coloured by whether it held; terms the engine never reached stay plain. */
+function RuleCaption({ rule }: { rule: Rule }) {
+  return (
+    <div className="absolute top-2 left-3 z-10 rounded bg-[#14161dcc] px-2 py-1 font-mono text-sm text-slate-400">
+      <span className="font-semibold" style={{ color: NODE_KINDS.permission.color }}>{rule.permission}</span>
+      {' := '}
+      {rule.parts.map((p, i) => (
+        <span key={i} className={p.term && p.held !== undefined ? 'font-semibold' : ''} style={p.held === undefined ? undefined : { color: p.held ? PASS : FAIL }}>
+          {p.text}
+        </span>
+      ))}
+    </div>
+  )
+}
 
 export function InstanceView({ graph }: { graph: InstanceGraph }) {
   const [layout, setLayout] = useState<{ graph: InstanceGraph; layout: Layout } | null>(null)
@@ -71,18 +91,21 @@ export function InstanceView({ graph }: { graph: InstanceGraph }) {
   }, [layout])
 
   return (
-    <ReactFlow
-      nodes={nodes}
-      edges={edges}
-      nodeTypes={nodeTypes}
-      edgeTypes={edgeTypes}
-      fitView
-      nodesDraggable={false}
-      nodesConnectable={false}
-      minZoom={0.2}
-      key={layout ? [...layout.layout.nodes.keys()].join() : 'empty'}
-    >
-      <Background gap={18} color="#2a2e3a" />
-    </ReactFlow>
+    <div className="relative h-full">
+      {graph.rule && <RuleCaption rule={graph.rule} />}
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        fitView
+        nodesDraggable={false}
+        nodesConnectable={false}
+        minZoom={0.2}
+        key={layout ? [...layout.layout.nodes.keys()].join() : 'empty'}
+      >
+        <Background gap={18} color="#2a2e3a" />
+      </ReactFlow>
+    </div>
   )
 }

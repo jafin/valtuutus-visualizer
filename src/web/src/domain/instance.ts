@@ -2,15 +2,18 @@ import type { ExplainNode, Query, SchemaModel } from '../api/contract'
 import { fnAttributes } from './focus'
 import type { ParsedTuples } from './tuples'
 
-/** Something the engine read off an object on the way: an attribute value, or a fn over attribute values. */
-export type InstanceFact = { text: string; held: boolean }
+/** Something the engine settled on an object: a permission, an attribute value, or a fn over attribute values. */
+export type InstanceFact = { text: string; held: boolean; permission?: true }
 export type InstanceNode = { id: string; kind: 'subject' | 'object'; label: string; facts: InstanceFact[]; outcome?: boolean }
 /**
  * One tuple, drawn from its subject to its object and labelled with the relation, so a path reads left to right:
  * kim -admin-> organization:acme -org-> project:apollo. `missing` is a tuple the engine looked for and did not find.
  */
 export type InstanceEdge = { id: string; source: string; target: string; label: string; outcome?: boolean; missing: boolean }
-export type InstanceGraph = { nodes: InstanceNode[]; edges: InstanceEdge[] }
+/** The asked permission's rule, split so each term can show whether it held; `held` is unset for text and for terms never reached. */
+export type RulePart = { text: string; term: boolean; held?: boolean }
+export type Rule = { permission: string; parts: RulePart[] }
+export type InstanceGraph = { nodes: InstanceNode[]; edges: InstanceEdge[]; rule: Rule | null }
 
 type Check = Extract<Query, { kind: 'check' }>
 
@@ -43,12 +46,16 @@ export function instanceGraph(query: Check, allowed: boolean, explain: ExplainNo
   const attributeValue = (at: string, name: string) =>
     tuples.attributes.find((a) => `${a.entityType}:${a.entityId}` === at && a.attribute === name)?.value
 
+  const root = `${query.entityType}:${query.entityId}`
   node(who, 'subject')
-  node(`${query.entityType}:${query.entityId}`).outcome = allowed
+  node(root).outcome = allowed
+  // Each term of the rule, as the tree names it on the asked object: org.admin, owner, isActiveStatus.
+  const terms = new Map<string, boolean>()
 
   const visit = (n: ExplainNode): void => {
     if (n.detail && SKIPPED.test(n.detail)) return
     const at = n.entityType && n.entityId ? `${n.entityType}:${n.entityId}` : null
+    if (at === root && n !== explain && n.type !== 'Expression') terms.set(n.name, terms.get(n.name) === true || n.result)
     if (at) {
       switch (n.type) {
         case 'Relation': {
@@ -84,6 +91,11 @@ export function instanceGraph(query: Check, allowed: boolean, explain: ExplainNo
           node(at).facts.push({ text: `${n.name}(${args.join(', ')})`, held: n.result })
           break
         }
+        case 'Permission': {
+          const facts = node(at).facts
+          if (!facts.some((f) => f.permission && f.text === n.name)) facts.unshift({ text: n.name, held: n.result, permission: true })
+          break
+        }
         default:
           node(at)
       }
@@ -103,5 +115,22 @@ export function instanceGraph(query: Check, allowed: boolean, explain: ExplainNo
       missing.set(id, prev ? { ...prev, label: `${prev.label} or ${e.label}`, outcome: prev.outcome ?? e.outcome } : { ...e, id })
     }
   }
-  return { nodes: [...nodes.values()], edges: [...found, ...missing.values()] }
+  const source = model.entities.find((e) => e.name === query.entityType)?.permissions.find((p) => p.name === query.permission)?.source
+  const rule = source ? { permission: query.permission, parts: ruleParts(source, terms) } : null
+  return { nodes: [...nodes.values()], edges: [...found, ...missing.values()], rule }
+}
+
+const KEYWORDS = new Set(['and', 'or', 'not'])
+
+function ruleParts(source: string, terms: Map<string, boolean>): RulePart[] {
+  const parts: RulePart[] = []
+  let last = 0
+  for (const m of source.matchAll(/[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?/g)) {
+    if (KEYWORDS.has(m[0])) continue
+    if (m.index > last) parts.push({ text: source.slice(last, m.index), term: false })
+    parts.push({ text: m[0], term: true, ...(terms.has(m[0]) ? { held: terms.get(m[0]) } : {}) })
+    last = m.index + m[0].length
+  }
+  if (last < source.length) parts.push({ text: source.slice(last), term: false })
+  return parts
 }
