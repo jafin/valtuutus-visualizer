@@ -30,11 +30,11 @@ export const exampleModel: SchemaModel = {
   ],
 }
 
-export const exampleTuples = `organisation:acme#user_manager@user:kim
+export const exampleTuples = `organisation:acme#user_manager@user:tod
 organisation:dept#parent@organisation:acme`
 
 const node = (n: Partial<ExplainNode> & Pick<ExplainNode, 'type' | 'name' | 'result'>): ExplainNode => ({
-  detail: null, entityType: null, entityId: null, subjectType: 'user', subjectId: 'kim', children: [], ...n,
+  detail: null, entityType: null, entityId: null, subjectType: 'user', subjectId: 'tod', children: [], ...n,
 })
 
 const permOn = (id: string, result: boolean, children: ExplainNode[]) =>
@@ -65,10 +65,10 @@ export const allowedTree: ExplainNode = permOn('dept', true, [
 
 export const deniedTree: ExplainNode = permOn('dept', false, [
   node({
-    type: 'Expression', name: 'or', result: false, subjectId: 'ben', entityType: 'organisation', entityId: 'dept',
+    type: 'Expression', name: 'or', result: false, subjectId: 'steve', entityType: 'organisation', entityId: 'dept',
     children: [
-      node({ type: 'Relation', name: 'user_manager', result: false, subjectId: 'ben', detail: 'no matching tuple', entityType: 'organisation', entityId: 'dept' }),
-      node({ type: 'TupleToUserSet', name: 'parent.manage_users', result: false, subjectId: 'ben', detail: 'no matching tuples', entityType: 'organisation', entityId: 'dept' }),
+      node({ type: 'Relation', name: 'user_manager', result: false, subjectId: 'steve', detail: 'no matching tuple', entityType: 'organisation', entityId: 'dept' }),
+      node({ type: 'TupleToUserSet', name: 'parent.manage_users', result: false, subjectId: 'steve', detail: 'no matching tuples', entityType: 'organisation', entityId: 'dept' }),
     ],
   }),
 ])

@@ -7,7 +7,7 @@ export type InstanceFact = { text: string; held: boolean; permission?: true }
 export type InstanceNode = { id: string; kind: 'subject' | 'object'; label: string; facts: InstanceFact[]; outcome?: boolean }
 /**
  * One tuple, drawn from its subject to its object and labelled with the relation, so a path reads left to right:
- * kim -admin-> organization:acme -org-> project:apollo. `missing` is a tuple the engine looked for and did not find.
+ * tod -admin-> organization:acme -org-> project:apollo. `missing` is a tuple the engine looked for and did not find.
  */
 export type InstanceEdge = { id: string; source: string; target: string; label: string; outcome?: boolean; missing: boolean }
 /** The asked permission's rule, split so each term can show whether it held; `held` is unset for text and for terms never reached. */

@@ -29,11 +29,11 @@ A Valtuutus setup has three parts:
   ```
 
   A permission combines relations with `and`, `or` and `not`. It can follow a relation to another object, as in `org.admin`. It can also test attributes, such as `public` or `status`, through functions.
-- **Tuples** are the facts. `organization:acme#admin@user:kim` says kim is an admin of acme, and `project:apollo#org@organization:acme` says apollo's org is acme. Attributes hold values, such as `project:apollo$public = true`.
+- **Tuples** are the facts. `organization:acme#admin@user:tod` says tod is an admin of acme, and `project:apollo#org@organization:acme` says apollo's org is acme. Attributes hold values, such as `project:apollo$public = true`.
 - **Queries** ask the engine about those facts:
-  - A check asks "can kim delete apollo?". The answer is yes, because kim is an admin of apollo's org.
-  - A subject permission lookup asks what kim can do on apollo.
-  - An entity lookup asks which projects kim can delete.
+  - A check asks "can tod delete apollo?". The answer is yes, because tod is an admin of apollo's org.
+  - A subject permission lookup asks what tod can do on apollo.
+  - An entity lookup asks which projects tod can delete.
   - A subject lookup asks who can delete apollo.
 
 The engine evaluates each query against the stored tuples, from memory or from a database. It can also return an explanation of how it reached its answer. This app draws that explanation.

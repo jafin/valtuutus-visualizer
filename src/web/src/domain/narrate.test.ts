@@ -13,33 +13,33 @@ const check = (subjectId: string): Query => ({
 
 describe('narrate', () => {
   it('explains an allowed check along the deciding branch only', () => {
-    const s = narrate(check('kim'), { kind: 'check', allowed: true, explain: allowedTree }, exampleModel)
+    const s = narrate(check('tod'), { kind: 'check', allowed: true, explain: allowedTree }, exampleModel)
     expect(sentenceText(s)).toBe(
-      'Yes. kim is user_manager of organisation:acme, so kim → manage_users on organisation:acme. ' +
-        'organisation:acme is parent of organisation:dept, so kim → manage_users on organisation:dept.',
+      'Yes. tod is user_manager of organisation:acme, so tod → manage_users on organisation:acme. ' +
+        'organisation:acme is parent of organisation:dept, so tod → manage_users on organisation:dept.',
     )
   })
 
   it('explains a denied check by naming why every alternative failed', () => {
-    const s = narrate(check('ben'), { kind: 'check', allowed: false, explain: deniedTree }, exampleModel)
+    const s = narrate(check('steve'), { kind: 'check', allowed: false, explain: deniedTree }, exampleModel)
     expect(sentenceText(s)).toBe(
-      'No. ben is not user_manager of organisation:dept and organisation:dept has no parent, so ben cannot manage_users on organisation:dept.',
+      'No. steve is not user_manager of organisation:dept and organisation:dept has no parent, so steve cannot manage_users on organisation:dept.',
     )
   })
 
   it('tags segments so the UI can render chips', () => {
-    const s = narrate(check('ben'), { kind: 'check', allowed: false, explain: deniedTree }, exampleModel)
-    expect(s.filter((x) => x.kind === 'subject').map((x) => x.text)).toEqual(['ben', 'ben'])
+    const s = narrate(check('steve'), { kind: 'check', allowed: false, explain: deniedTree }, exampleModel)
+    expect(s.filter((x) => x.kind === 'subject').map((x) => x.text)).toEqual(['steve', 'steve'])
     expect(s.filter((x) => x.kind === 'relation').map((x) => x.text)).toEqual(['user_manager', 'parent', 'manage_users'])
     expect(s.some((x) => x.kind === 'object' && x.text === 'organisation:dept')).toBe(true)
   })
 
   it('narrates lookups, empty lookups and errors', () => {
-    const q: Query = { kind: 'lookupEntity', entityType: 'organisation', permission: 'manage_users', subjectType: 'user', subjectId: 'kim' }
+    const q: Query = { kind: 'lookupEntity', entityType: 'organisation', permission: 'manage_users', subjectType: 'user', subjectId: 'tod' }
     expect(sentenceText(narrate(q, { kind: 'lookupEntity', entityIds: ['acme', 'dept'] }, exampleModel))).toBe(
-      'kim can manage_users on: organisation:acme, organisation:dept',
+      'tod can manage_users on: organisation:acme, organisation:dept',
     )
-    expect(sentenceText(narrate(q, { kind: 'lookupEntity', entityIds: [] }, exampleModel))).toBe('kim can manage_users on no organisation at all.')
+    expect(sentenceText(narrate(q, { kind: 'lookupEntity', entityIds: [] }, exampleModel))).toBe('tod can manage_users on no organisation at all.')
     expect(sentenceText(narrate(q, { kind: 'error', message: 'boom' }, exampleModel))).toBe('Could not run this query: boom')
   })
 })
@@ -56,32 +56,32 @@ function answers(fixture: unknown, model: SchemaModel): string[] {
 describe('narrate on real engine trees', () => {
   it('names the tuples and conditions behind every projects answer', () => {
     expect(answers(projectsFixture, projectsModel)).toEqual([
-      'Yes. user:kim is admin of the org of project:apollo, so user:kim → delete on project:apollo.',
-      'Yes. user:carl is member of team:north and every member of team:north is member of project:apollo, so user:carl → view on project:apollo.',
-      'Yes. isActiveStatus holds on project:apollo and user:kim is admin of the org of project:apollo, so user:kim → edit on project:apollo.',
-      'No. isActiveStatus does not hold on project:gemini, so user:kim cannot edit on project:gemini.',
-      'Yes. user:ben is not banned of team:north, user:ben is member of team:north and user:ben is owner of team:north, so user:ben → negate_sibling_batch on team:north.',
+      'Yes. user:tod is admin of the org of project:apollo, so user:tod → delete on project:apollo.',
+      'Yes. user:luke is member of team:north and every member of team:north is member of project:apollo, so user:luke → view on project:apollo.',
+      'Yes. isActiveStatus holds on project:apollo and user:tod is admin of the org of project:apollo, so user:tod → edit on project:apollo.',
+      'No. isActiveStatus does not hold on project:gemini, so user:tod cannot edit on project:gemini.',
+      'Yes. user:steve is not banned of team:north, user:steve is member of team:north and user:steve is owner of team:north, so user:steve → negate_sibling_batch on team:north.',
       'No. user:dana is banned of team:north, so user:dana cannot negate_sibling_batch on team:north.',
-      'Yes. user:carl is member of nested_group:inner, every member of nested_group:inner is member of nested_group:middle and ' +
-        'every member of nested_group:middle is member of nested_group:outer, so user:carl → member on nested_group:outer.',
-      'user:kim can edit on: project:apollo',
+      'Yes. user:luke is member of nested_group:inner, every member of nested_group:inner is member of nested_group:middle and ' +
+        'every member of nested_group:middle is member of nested_group:outer, so user:luke → member on nested_group:outer.',
+      'user:tod can edit on: project:apollo',
     ])
   })
 
   it('walks the organisation tree one clause per object', () => {
     expect(answers(organisationsFixture, exampleModel)).toEqual([
-      'Yes. ben is user_manager of organisation:acme, so ben → manage_users on organisation:acme. ' +
-        'organisation:acme is parent of organisation:dept, so ben → manage_users on organisation:dept.',
-      'No. organisation:acme has no parent and carl is not user_manager of organisation:acme, so carl cannot manage_users on organisation:acme. ' +
-        'carl is not user_manager of organisation:dept and carl cannot manage_users on parent organisation:acme, so carl cannot manage_users on organisation:dept.',
-      'ben can manage_users on: organisation:acme, organisation:dept',
-      'Yes. kim is content_manager of organisation:acme, so kim → manage_content on organisation:acme. ' +
-        'organisation:acme is parent of organisation:dept, so kim → manage_content on organisation:dept.',
-      'No. ben is not user_manager of organisation:dept, so ben cannot direct_manage_users on organisation:dept.',
-      'No. kim is not content_manager of organisation:dept, so kim cannot direct_manage_content on organisation:dept.',
-      'No. kim is not member of organisation:dept, so kim cannot direct_member on organisation:dept.',
-      'Yes. kim is member of organisation:acme, so kim → is_member on organisation:acme. ' +
-        'organisation:acme is parent of organisation:dept, so kim → is_member on organisation:dept.',
+      'Yes. steve is user_manager of organisation:acme, so steve → manage_users on organisation:acme. ' +
+        'organisation:acme is parent of organisation:dept, so steve → manage_users on organisation:dept.',
+      'No. organisation:acme has no parent and luke is not user_manager of organisation:acme, so luke cannot manage_users on organisation:acme. ' +
+        'luke is not user_manager of organisation:dept and luke cannot manage_users on parent organisation:acme, so luke cannot manage_users on organisation:dept.',
+      'steve can manage_users on: organisation:acme, organisation:dept',
+      'Yes. tod is content_manager of organisation:acme, so tod → manage_content on organisation:acme. ' +
+        'organisation:acme is parent of organisation:dept, so tod → manage_content on organisation:dept.',
+      'No. steve is not user_manager of organisation:dept, so steve cannot direct_manage_users on organisation:dept.',
+      'No. tod is not content_manager of organisation:dept, so tod cannot direct_manage_content on organisation:dept.',
+      'No. tod is not member of organisation:dept, so tod cannot direct_member on organisation:dept.',
+      'Yes. tod is member of organisation:acme, so tod → is_member on organisation:acme. ' +
+        'organisation:acme is parent of organisation:dept, so tod → is_member on organisation:dept.',
     ])
   })
 })
@@ -94,7 +94,7 @@ describe('tupleSentences', () => {
   })
 
   it('uses the bare id for a subject-only type', () => {
-    expect(read('organisation:acme#member@user:kim')).toEqual(['kim is member of organisation:acme'])
+    expect(read('organisation:acme#member@user:tod')).toEqual(['tod is member of organisation:acme'])
   })
 
   it('shows a userset subject as type:id#relation', () => {
@@ -122,11 +122,11 @@ describe('colourMembers', () => {
 
 describe('subjectRef', () => {
   it('drops the type when the schema has only one subject-only type', () => {
-    expect(subjectRef(exampleModel, 'user', 'kim')).toBe('kim')
+    expect(subjectRef(exampleModel, 'user', 'tod')).toBe('tod')
   })
 
   it('keeps it when two subject-only types could share an id', () => {
-    expect(subjectRef(projectsModel, 'user', 'kim')).toBe('user:kim')
+    expect(subjectRef(projectsModel, 'user', 'tod')).toBe('user:tod')
     expect(subjectRef(projectsModel, 'service_account', 'ci')).toBe('service_account:ci')
   })
 })

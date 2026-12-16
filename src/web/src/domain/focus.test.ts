@@ -12,7 +12,7 @@ const focusOf = (i: number) => queryFocus(projectsModel, request.queries[i]!, re
 const traced = (i: number) => Object.fromEntries(focusOf(i).trace)
 
 describe('queryFocus from real Explain trees', () => {
-  it('kim delete apollo: the org.admin walk held, the team.owner walk did not', () => {
+  it('tod delete apollo: the org.admin walk held, the team.owner walk did not', () => {
     expect(traced(0)).toEqual({
       'project.delete': true,
       'project.team': false,
@@ -22,13 +22,13 @@ describe('queryFocus from real Explain trees', () => {
     })
   })
 
-  it('carl view apollo: follows the userset into team:north, and leaves the skipped attribute out', () => {
+  it('luke view apollo: follows the userset into team:north, and leaves the skipped attribute out', () => {
     const t = traced(1)
     expect(t).toMatchObject({ 'project.member': true, team: true, 'team.member': true, 'organization.member': false })
     expect(t).not.toHaveProperty('project.public')
   })
 
-  it('kim edit gemini: the failing fn marks its attribute, and the skipped branch is not reached', () => {
+  it('tod edit gemini: the failing fn marks its attribute, and the skipped branch is not reached', () => {
     expect(traced(3)).toEqual({ 'project.edit': false, 'project.status': false })
   })
 

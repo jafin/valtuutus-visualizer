@@ -5,14 +5,14 @@ describe('parseTuples', () => {
   it('parses relation, userset, attribute tuples and ignores comments and blanks', () => {
     const r = parseTuples(`// note
 
-organisation:acme#member@user:kim
+organisation:acme#member@user:tod
 doc:slides#viewer@org:contoso#member
 doc:slides$public = true
 doc:slides$score = 4.5
 doc:slides$title = "hi"`)
     expect(r.errors).toEqual([])
     expect(r.relations).toEqual([
-      { entityType: 'organisation', entityId: 'acme', relation: 'member', subjectType: 'user', subjectId: 'kim' },
+      { entityType: 'organisation', entityId: 'acme', relation: 'member', subjectType: 'user', subjectId: 'tod' },
       { entityType: 'doc', entityId: 'slides', relation: 'viewer', subjectType: 'org', subjectId: 'contoso', subjectRelation: 'member' },
     ])
     expect(r.attributes.map((a) => a.value)).toEqual([true, 4.5, 'hi'])

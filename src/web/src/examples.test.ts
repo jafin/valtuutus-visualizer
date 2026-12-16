@@ -88,12 +88,12 @@ describe('projects example data', () => {
     checks.some((q) => q.entityType === type && q.entityId === id && q.permission === permission && q.subjectId === subject)
 
   it('asks the demo questions: org.admin walk, userset, fn allowed and denied, not(banned), nested group, lookup', () => {
-    expect(has('project', 'apollo', 'delete', 'kim')).toBe(true)
-    expect(has('project', 'apollo', 'view', 'carl')).toBe(true)
-    expect(has('project', 'apollo', 'edit', 'kim')).toBe(true)
-    expect(has('project', 'gemini', 'edit', 'kim')).toBe(true)
+    expect(has('project', 'apollo', 'delete', 'tod')).toBe(true)
+    expect(has('project', 'apollo', 'view', 'luke')).toBe(true)
+    expect(has('project', 'apollo', 'edit', 'tod')).toBe(true)
+    expect(has('project', 'gemini', 'edit', 'tod')).toBe(true)
     expect(has('team', 'north', 'negate_sibling_batch', 'dana')).toBe(true)
-    expect(has('nested_group', 'outer', 'member', 'carl')).toBe(true)
+    expect(has('nested_group', 'outer', 'member', 'luke')).toBe(true)
     expect(queries.some((q) => q.kind === 'lookupEntity')).toBe(true)
   })
 

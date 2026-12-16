@@ -7,14 +7,14 @@
         "entityId": "acme",
         "relation": "admin",
         "subjectType": "user",
-        "subjectId": "kim"
+        "subjectId": "tod"
       },
       {
         "entityType": "organization",
         "entityId": "acme",
         "relation": "member",
         "subjectType": "user",
-        "subjectId": "ben"
+        "subjectId": "steve"
       },
       {
         "entityType": "organization",
@@ -35,7 +35,7 @@
         "entityId": "north",
         "relation": "owner",
         "subjectType": "user",
-        "subjectId": "ben"
+        "subjectId": "steve"
       },
       {
         "entityType": "team",
@@ -49,7 +49,7 @@
         "entityId": "north",
         "relation": "member",
         "subjectType": "user",
-        "subjectId": "ben"
+        "subjectId": "steve"
       },
       {
         "entityType": "team",
@@ -63,7 +63,7 @@
         "entityId": "north",
         "relation": "member",
         "subjectType": "user",
-        "subjectId": "carl"
+        "subjectId": "luke"
       },
       {
         "entityType": "team",
@@ -113,7 +113,7 @@
         "entityId": "eng",
         "relation": "member",
         "subjectType": "user",
-        "subjectId": "carl"
+        "subjectId": "luke"
       },
       {
         "entityType": "project",
@@ -144,7 +144,7 @@
         "entityId": "inner",
         "relation": "member",
         "subjectType": "user",
-        "subjectId": "carl"
+        "subjectId": "luke"
       },
       {
         "entityType": "nested_group",
@@ -202,7 +202,7 @@
         "entityId": "apollo",
         "permission": "delete",
         "subjectType": "user",
-        "subjectId": "kim"
+        "subjectId": "tod"
       },
       {
         "kind": "check",
@@ -210,7 +210,7 @@
         "entityId": "apollo",
         "permission": "view",
         "subjectType": "user",
-        "subjectId": "carl"
+        "subjectId": "luke"
       },
       {
         "kind": "check",
@@ -218,7 +218,7 @@
         "entityId": "apollo",
         "permission": "edit",
         "subjectType": "user",
-        "subjectId": "kim"
+        "subjectId": "tod"
       },
       {
         "kind": "check",
@@ -226,7 +226,7 @@
         "entityId": "gemini",
         "permission": "edit",
         "subjectType": "user",
-        "subjectId": "kim"
+        "subjectId": "tod"
       },
       {
         "kind": "check",
@@ -234,7 +234,7 @@
         "entityId": "north",
         "permission": "negate_sibling_batch",
         "subjectType": "user",
-        "subjectId": "ben"
+        "subjectId": "steve"
       },
       {
         "kind": "check",
@@ -250,14 +250,14 @@
         "entityId": "outer",
         "permission": "member",
         "subjectType": "user",
-        "subjectId": "carl"
+        "subjectId": "luke"
       },
       {
         "kind": "lookupEntity",
         "entityType": "project",
         "permission": "edit",
         "subjectType": "user",
-        "subjectId": "kim"
+        "subjectId": "tod"
       }
     ]
   },
@@ -275,7 +275,7 @@
           "entityType": "project",
           "entityId": "apollo",
           "subjectType": "user",
-          "subjectId": "kim",
+          "subjectId": "tod",
           "children": [
             {
               "type": "Expression",
@@ -285,7 +285,7 @@
               "entityType": "project",
               "entityId": "apollo",
               "subjectType": "user",
-              "subjectId": "kim",
+              "subjectId": "tod",
               "children": [
                 {
                   "type": "TupleToUserSet",
@@ -295,7 +295,7 @@
                   "entityType": "project",
                   "entityId": "apollo",
                   "subjectType": "user",
-                  "subjectId": "kim",
+                  "subjectId": "tod",
                   "children": []
                 },
                 {
@@ -306,7 +306,7 @@
                   "entityType": "project",
                   "entityId": "apollo",
                   "subjectType": "user",
-                  "subjectId": "kim",
+                  "subjectId": "tod",
                   "children": []
                 }
               ]
@@ -325,7 +325,7 @@
           "entityType": "project",
           "entityId": "apollo",
           "subjectType": "user",
-          "subjectId": "carl",
+          "subjectId": "luke",
           "children": [
             {
               "type": "Expression",
@@ -335,7 +335,7 @@
               "entityType": "project",
               "entityId": "apollo",
               "subjectType": "user",
-              "subjectId": "carl",
+              "subjectId": "luke",
               "children": [
                 {
                   "type": "Expression",
@@ -345,7 +345,7 @@
                   "entityType": "project",
                   "entityId": "apollo",
                   "subjectType": "user",
-                  "subjectId": "carl",
+                  "subjectId": "luke",
                   "children": [
                     {
                       "type": "TupleToUserSet",
@@ -355,7 +355,7 @@
                       "entityType": "project",
                       "entityId": "apollo",
                       "subjectType": "user",
-                      "subjectId": "carl",
+                      "subjectId": "luke",
                       "children": []
                     },
                     {
@@ -366,7 +366,7 @@
                       "entityType": "project",
                       "entityId": "apollo",
                       "subjectType": "user",
-                      "subjectId": "carl",
+                      "subjectId": "luke",
                       "children": []
                     }
                   ]
@@ -379,7 +379,7 @@
                   "entityType": "project",
                   "entityId": "apollo",
                   "subjectType": "user",
-                  "subjectId": "carl",
+                  "subjectId": "luke",
                   "children": []
                 },
                 {
@@ -390,7 +390,7 @@
                   "entityType": "project",
                   "entityId": "apollo",
                   "subjectType": "user",
-                  "subjectId": "carl",
+                  "subjectId": "luke",
                   "children": [
                     {
                       "type": "Relation",
@@ -400,7 +400,7 @@
                       "entityType": "team",
                       "entityId": "north",
                       "subjectType": "user",
-                      "subjectId": "carl",
+                      "subjectId": "luke",
                       "children": []
                     }
                   ]
@@ -421,7 +421,7 @@
           "entityType": "project",
           "entityId": "apollo",
           "subjectType": "user",
-          "subjectId": "kim",
+          "subjectId": "tod",
           "children": [
             {
               "type": "Expression",
@@ -431,7 +431,7 @@
               "entityType": "project",
               "entityId": "apollo",
               "subjectType": "user",
-              "subjectId": "kim",
+              "subjectId": "tod",
               "children": [
                 {
                   "type": "Function",
@@ -441,7 +441,7 @@
                   "entityType": "project",
                   "entityId": "apollo",
                   "subjectType": "user",
-                  "subjectId": "kim",
+                  "subjectId": "tod",
                   "children": []
                 },
                 {
@@ -452,7 +452,7 @@
                   "entityType": "project",
                   "entityId": "apollo",
                   "subjectType": "user",
-                  "subjectId": "kim",
+                  "subjectId": "tod",
                   "children": [
                     {
                       "type": "TupleToUserSet",
@@ -462,7 +462,7 @@
                       "entityType": "project",
                       "entityId": "apollo",
                       "subjectType": "user",
-                      "subjectId": "kim",
+                      "subjectId": "tod",
                       "children": []
                     },
                     {
@@ -473,7 +473,7 @@
                       "entityType": "project",
                       "entityId": "apollo",
                       "subjectType": "user",
-                      "subjectId": "kim",
+                      "subjectId": "tod",
                       "children": []
                     }
                   ]
@@ -494,7 +494,7 @@
           "entityType": "project",
           "entityId": "gemini",
           "subjectType": "user",
-          "subjectId": "kim",
+          "subjectId": "tod",
           "children": [
             {
               "type": "Expression",
@@ -504,7 +504,7 @@
               "entityType": "project",
               "entityId": "gemini",
               "subjectType": "user",
-              "subjectId": "kim",
+              "subjectId": "tod",
               "children": [
                 {
                   "type": "Function",
@@ -514,7 +514,7 @@
                   "entityType": "project",
                   "entityId": "gemini",
                   "subjectType": "user",
-                  "subjectId": "kim",
+                  "subjectId": "tod",
                   "children": []
                 },
                 {
@@ -525,7 +525,7 @@
                   "entityType": "project",
                   "entityId": "gemini",
                   "subjectType": "user",
-                  "subjectId": "kim",
+                  "subjectId": "tod",
                   "children": [
                     {
                       "type": "TupleToUserSet",
@@ -535,7 +535,7 @@
                       "entityType": "project",
                       "entityId": "gemini",
                       "subjectType": "user",
-                      "subjectId": "kim",
+                      "subjectId": "tod",
                       "children": []
                     },
                     {
@@ -546,7 +546,7 @@
                       "entityType": "project",
                       "entityId": "gemini",
                       "subjectType": "user",
-                      "subjectId": "kim",
+                      "subjectId": "tod",
                       "children": []
                     }
                   ]
@@ -567,7 +567,7 @@
           "entityType": "team",
           "entityId": "north",
           "subjectType": "user",
-          "subjectId": "ben",
+          "subjectId": "steve",
           "children": [
             {
               "type": "Expression",
@@ -577,7 +577,7 @@
               "entityType": "team",
               "entityId": "north",
               "subjectType": "user",
-              "subjectId": "ben",
+              "subjectId": "steve",
               "children": [
                 {
                   "type": "Expression",
@@ -587,7 +587,7 @@
                   "entityType": "team",
                   "entityId": "north",
                   "subjectType": "user",
-                  "subjectId": "ben",
+                  "subjectId": "steve",
                   "children": [
                     {
                       "type": "Relation",
@@ -597,7 +597,7 @@
                       "entityType": "team",
                       "entityId": "north",
                       "subjectType": "user",
-                      "subjectId": "ben",
+                      "subjectId": "steve",
                       "children": []
                     }
                   ]
@@ -610,7 +610,7 @@
                   "entityType": "team",
                   "entityId": "north",
                   "subjectType": "user",
-                  "subjectId": "ben",
+                  "subjectId": "steve",
                   "children": []
                 },
                 {
@@ -621,7 +621,7 @@
                   "entityType": "team",
                   "entityId": "north",
                   "subjectType": "user",
-                  "subjectId": "ben",
+                  "subjectId": "steve",
                   "children": []
                 }
               ]
@@ -713,7 +713,7 @@
           "entityType": "nested_group",
           "entityId": "outer",
           "subjectType": "user",
-          "subjectId": "carl",
+          "subjectId": "luke",
           "children": [
             {
               "type": "Relation",
@@ -723,7 +723,7 @@
               "entityType": "nested_group",
               "entityId": "middle",
               "subjectType": "user",
-              "subjectId": "carl",
+              "subjectId": "luke",
               "children": [
                 {
                   "type": "Relation",
@@ -733,7 +733,7 @@
                   "entityType": "nested_group",
                   "entityId": "inner",
                   "subjectType": "user",
-                  "subjectId": "carl",
+                  "subjectId": "luke",
                   "children": []
                 }
               ]

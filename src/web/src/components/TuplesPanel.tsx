@@ -31,7 +31,7 @@ export function TuplesPanel({ value, onChange, parsed, model, onGenerate, canGen
             <p key={e.line} className="px-3 py-2 text-sm text-red-400">Line {e.line}: {e.message}</p>
           ))}
           {sentences.length === 0 && parsed.errors.length === 0 && (
-            <p className="p-3 text-sm text-slate-400">One tuple per line, e.g. organisation:acme#member@user:kim</p>
+            <p className="p-3 text-sm text-slate-400">One tuple per line, e.g. organisation:acme#member@user:tod</p>
           )}
         </div>
       </div>

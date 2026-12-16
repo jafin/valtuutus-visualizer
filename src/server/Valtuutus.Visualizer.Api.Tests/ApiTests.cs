@@ -11,9 +11,9 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
 
     private static object[] ExampleRelations =>
     [
-        Tuple("organisation", "acme", "user_manager", "user", "kim"),
+        Tuple("organisation", "acme", "user_manager", "user", "tod"),
         Tuple("organisation", "dept", "parent", "organisation", "acme"),
-        Tuple("organisation", "dept", "member", "user", "ben"),
+        Tuple("organisation", "dept", "member", "user", "steve"),
     ];
 
     private static object Tuple(string type, string id, string relation, string subjectType, string subjectId) =>
@@ -102,7 +102,7 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
     [Fact]
     public async Task Check_allows_inherited_manager_and_explains_the_direct_tuple()
     {
-        var json = await Evaluate(Check("manage_users", "kim"));
+        var json = await Evaluate(Check("manage_users", "tod"));
 
         var result = json["results"]![0]!;
         Assert.Equal("check", result["kind"]!.GetValue<string>());
@@ -116,7 +116,7 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
     [Fact]
     public async Task Check_denies_a_member_without_the_manager_relation()
     {
-        var json = await Evaluate(Check("manage_users", "ben"));
+        var json = await Evaluate(Check("manage_users", "steve"));
 
         Assert.False(json["results"]![0]!["allowed"]!.GetValue<bool>());
     }
@@ -127,7 +127,7 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
         var json = await Evaluate(new
         {
             kind = "lookupEntity", entityType = "organisation", permission = "manage_users",
-            subjectType = "user", subjectId = "kim",
+            subjectType = "user", subjectId = "tod",
         });
 
         var ids = json["results"]![0]!["entityIds"]!.AsArray().Select(i => i!.GetValue<string>()).ToArray();
@@ -139,9 +139,9 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
     {
         var json = await Evaluate(
             new { kind = "lookupSubject", entityType = "organisation", entityId = "dept", permission = "manage_users", subjectType = "user" },
-            new { kind = "subjectPermission", entityType = "organisation", entityId = "dept", subjectType = "user", subjectId = "ben" });
+            new { kind = "subjectPermission", entityType = "organisation", entityId = "dept", subjectType = "user", subjectId = "steve" });
 
-        Assert.Equal(["kim"], json["results"]![0]!["subjectIds"]!.AsArray().Select(i => i!.GetValue<string>()).ToArray());
+        Assert.Equal(["tod"], json["results"]![0]!["subjectIds"]!.AsArray().Select(i => i!.GetValue<string>()).ToArray());
         var permissions = json["results"]![1]!["permissions"]!;
         Assert.True(permissions["direct_member"]!.GetValue<bool>());
         Assert.False(permissions["manage_users"]!.GetValue<bool>());
@@ -150,7 +150,7 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
     [Fact]
     public async Task Unknown_permission_fails_only_its_own_query()
     {
-        var json = await Evaluate(Check("no_such_permission", "kim"), Check("manage_users", "kim"));
+        var json = await Evaluate(Check("no_such_permission", "tod"), Check("manage_users", "tod"));
 
         var results = json["results"]!.AsArray();
         Assert.Equal("error", results[0]!["kind"]!.GetValue<string>());
@@ -165,9 +165,9 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
         var json = await Post("/api/evaluate", new
         {
             schema = ExampleSchema,
-            relations = new[] { Tuple("organisation", "acme", "no_such_relation", "user", "kim") },
+            relations = new[] { Tuple("organisation", "acme", "no_such_relation", "user", "tod") },
             attributes = Array.Empty<object>(),
-            queries = new[] { Check("manage_users", "kim") },
+            queries = new[] { Check("manage_users", "tod") },
         });
 
         Assert.True(json["ok"]!.GetValue<bool>());
@@ -180,7 +180,7 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
         var json = await Post("/api/evaluate", new
         {
             schema = "entity user {", relations = Array.Empty<object>(), attributes = Array.Empty<object>(),
-            queries = new[] { Check("manage_users", "kim") },
+            queries = new[] { Check("manage_users", "tod") },
         });
 
         Assert.False(json["ok"]!.GetValue<bool>());
@@ -234,12 +234,12 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
             relations = new object[]
             {
                 new { entityType = "project", entityId = "apollo", relation = "member", subjectType = "team", subjectId = "north", subjectRelation = "member" },
-                new { entityType = "team", entityId = "north", relation = "member", subjectType = "user", subjectId = "carl" },
+                new { entityType = "team", entityId = "north", relation = "member", subjectType = "user", subjectId = "luke" },
             },
             attributes = Array.Empty<object>(),
             queries = new object[]
             {
-                new { kind = "check", entityType = "project", entityId = "apollo", permission = "view", subjectType = "user", subjectId = "carl" },
+                new { kind = "check", entityType = "project", entityId = "apollo", permission = "view", subjectType = "user", subjectId = "luke" },
                 new { kind = "check", entityType = "project", entityId = "apollo", permission = "view", subjectType = "user", subjectId = "dana" },
             },
         });

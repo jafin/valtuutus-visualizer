@@ -16,16 +16,16 @@ const check = (entityType: string, entityId: string, permission: string, subject
   kind: 'check', entityType, entityId, permission, subjectType, subjectId,
 })
 
-const projectsTuples = `organization:acme#admin@user:kim
-organization:acme#member@user:ben
+const projectsTuples = `organization:acme#admin@user:tod
+organization:acme#member@user:steve
 organization:acme#bot@service_account:ci
 
 team:north#org@organization:acme
-team:north#owner@user:ben
+team:north#owner@user:steve
 team:north#owner@user:dana
-team:north#member@user:ben
+team:north#member@user:steve
 team:north#member@user:dana
-team:north#member@user:carl
+team:north#member@user:luke
 team:north#banned@user:dana
 team:north$active = true
 
@@ -40,12 +40,12 @@ project:gemini#team@team:north
 project:gemini$public = false
 project:gemini$status = 2
 
-group:eng#member@user:carl
+group:eng#member@user:luke
 project:apollo#reviewers@group:eng#member
 folder:docs#owner@group:eng#member
 folder:docs#editor@group:eng#member
 
-nested_group:inner#member@user:carl
+nested_group:inner#member@user:luke
 nested_group:middle#member@nested_group:inner#member
 nested_group:outer#member@nested_group:middle#member
 `
@@ -64,14 +64,14 @@ export const examples: readonly Example[] = [
     schema: projectsSchema,
     tuples: projectsTuples,
     queries: [
-      check('project', 'apollo', 'delete', 'kim'),
-      check('project', 'apollo', 'view', 'carl'),
-      check('project', 'apollo', 'edit', 'kim'),
-      check('project', 'gemini', 'edit', 'kim'),
-      check('team', 'north', 'negate_sibling_batch', 'ben'),
+      check('project', 'apollo', 'delete', 'tod'),
+      check('project', 'apollo', 'view', 'luke'),
+      check('project', 'apollo', 'edit', 'tod'),
+      check('project', 'gemini', 'edit', 'tod'),
+      check('team', 'north', 'negate_sibling_batch', 'steve'),
       check('team', 'north', 'negate_sibling_batch', 'dana'),
-      check('nested_group', 'outer', 'member', 'carl'),
-      { kind: 'lookupEntity', entityType: 'project', permission: 'edit', subjectType: 'user', subjectId: 'kim' },
+      check('nested_group', 'outer', 'member', 'luke'),
+      { kind: 'lookupEntity', entityType: 'project', permission: 'edit', subjectType: 'user', subjectId: 'tod' },
     ],
   },
 ]

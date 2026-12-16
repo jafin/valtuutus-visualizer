@@ -2,8 +2,8 @@ import type { AttributeModel, AttributeTuple, AttributeValue, EntityModel, Expr,
 import { formatTuples } from './tuples'
 
 const SUBJECT_POOLS = [
-  ['kim', 'ben', 'carl'],
-  ['alice', 'bob', 'cara'],
+  ['tod', 'steve', 'luke'],
+  ['simon', 'charlie', 'cara'],
   ['dana', 'eli', 'fay'],
 ]
 const OBJECT_POOLS = [
