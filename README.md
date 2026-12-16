@@ -86,11 +86,3 @@ The package's `lib/net11.0` asset uses runtime-async. The browser-wasm runtime c
 
 `Valtuutus.Visualizer.Core` targets both `net10.0` and `net11.0`. The API stays on `net11.0`.
 
-### Tests
-
-```sh
-cd src/server && dotnet test Valtuutus.Visualizer.slnx
-cd src/web && pnpm test
-cd src/web && pnpm lint
-```
-
