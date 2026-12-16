@@ -16,7 +16,7 @@ A Valtuutus setup has three parts:
 
 - **A schema** declares the entity types, how they can relate, and the rules for each permission:
 
-  ```
+  ```vtt
   entity user {}
   entity organization {
       relation admin @user;
