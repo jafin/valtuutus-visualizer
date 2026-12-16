@@ -6,7 +6,7 @@
 
 A web app for reading a [Valtuutus](https://github.com/valtuutus/valtuutus) schema. Paste a schema and the app draws it as a graph. Add tuples and run queries, and it answers each one in plain English with the reasoning behind it.
 
-The Valtuutus engine is C#. The app compiles it to WebAssembly and runs it in the browser, so it needs no backend.
+The Valtuutus engine is C#. The app compiles it to WebAssembly.
 
 ## What Valtuutus is
 
@@ -29,15 +29,18 @@ A Valtuutus setup has three parts:
   ```
 
   A permission combines relations with `and`, `or` and `not`. It can follow a relation to another object, as in `org.admin`. It can also test attributes, such as `public` or `status`, through functions.
-- **Tuples** are the facts. `organization:acme#admin@user:kim` says kim is an admin of acme, and `project:apollo#org@organization:acme` says acme owns apollo. Attributes hold values, such as `project:apollo$public = true`.
+- **Tuples** are the facts. `organization:acme#admin@user:kim` says kim is an admin of acme, and `project:apollo#org@organization:acme` says apollo's org is acme. Attributes hold values, such as `project:apollo$public = true`.
 - **Queries** ask the engine about those facts:
-  - A check asks "can kim delete apollo?". Here the answer is yes, because kim is an admin of apollo's org.
+  - A check asks "can kim delete apollo?". The answer is yes, because kim is an admin of apollo's org.
   - A subject permission lookup asks what kim can do on apollo.
-  - A lookup asks which projects kim can delete, or who can delete apollo.
+  - An entity lookup asks which projects kim can delete.
+  - A subject lookup asks who can delete apollo.
 
 The engine evaluates each query against the stored tuples, from memory or from a database. It can also return an explanation of how it reached its answer. This app draws that explanation.
 
-## Two transports
+## Develop locally
+
+### Two transports
 
 The React app talks to the engine through one `Transport` interface (`src/web/src/api/transport.ts`). The header shows which one is active.
 
@@ -46,11 +49,11 @@ The React app talks to the engine through one `Transport` interface (`src/web/sr
 | WASM (default) | In the browser, from `src/server/Valtuutus.Visualizer.Wasm` | no parameter |
 | API | In the .NET API, over HTTP | `?transport=http` |
 
-Both call the same `VisualizerApi` in `src/server/Valtuutus.Visualizer.Core`. The JSON contract is defined twice, once per side: `src/server/Valtuutus.Visualizer.Core/Contract.cs` and `src/web/src/api/contract.ts`. The API is a dev and test harness.
+Both call the same `VisualizerApi` in `src/server/Valtuutus.Visualizer.Core`. Each side defines the JSON contract, in `src/server/Valtuutus.Visualizer.Core/Contract.cs` and `src/web/src/api/contract.ts`. A change to one must go into the other. The API is a dev and test harness.
 
-## Run it
+### Run it
 
-Requirements: .NET SDK 11, Node 26, pnpm 10. The engine comes from the `Valtuutus.Core`, `Valtuutus.Data.InMemory` and `Valtuutus.Lang` NuGet packages, so no Valtuutus checkout is needed.
+Requirements: .NET SDK 11, Node 26, pnpm 10. The engine comes from the `Valtuutus.Core`, `Valtuutus.Data.InMemory` and `Valtuutus.Lang` NuGet packages, so you don't need a Valtuutus checkout.
 
 WASM transport:
 
@@ -70,14 +73,20 @@ dotnet run        # http://localhost:5180
 
 Then open `http://localhost:5173/?transport=http`. Vite proxies `/api` to port 5180.
 
-`pnpm build` runs `build:wasm` first, then builds the app into `src/web/dist`. `pnpm preview` serves it locally. Set `VITE_BASE` to build for a subpath, for example `VITE_BASE=/valtuutus-visualizer/ pnpm build`. It defaults to `/`. In production, serve `dist` with any static host that sends `.wasm` as `application/wasm`.
+To build and serve a production copy:
 
-## Why the WASM host targets net10.0
+- `pnpm build` builds the engine, then the app, into `src/web/dist`.
+- `pnpm preview` serves the build locally.
+- To build for a subpath, set `VITE_BASE`, for example `VITE_BASE=/valtuutus-visualizer/ pnpm build`. Without it, the base is `/`.
+- To host the build, use any static host that serves `.wasm` as `application/wasm`.
 
-The package's `lib/net11.0` asset is compiled with runtime-async, which the browser-wasm runtime cannot execute (the Mono runtime in SDK 11.0.101 throws `InvalidProgramException` on that IL). `lib/net9.0` and `lib/net10.0` are compiled without it. The WASM host targets `net10.0`, so it takes the `lib/net10.0` asset.
+### Why the WASM host targets net10.0
+
+The package's `lib/net11.0` asset uses runtime-async. The browser-wasm runtime can't run it: in SDK 11.0.101, Mono throws `InvalidProgramException` on that IL. `lib/net9.0` and `lib/net10.0` are compiled without it. The WASM host targets `net10.0`, so it takes the `lib/net10.0` asset.
 
 `Valtuutus.Visualizer.Core` targets both `net10.0` and `net11.0`. The API stays on `net11.0`.
-## Tests
+
+### Tests
 
 ```sh
 cd src/server && dotnet test Valtuutus.Visualizer.slnx
