@@ -73,7 +73,7 @@ dotnet run        # http://localhost:5180
 
 Then open `http://localhost:5173/?transport=http`. Vite proxies `/api` to port 5180.
 
-To build and serve a production copy:
+To build:
 
 - `pnpm build` builds the engine, then the app, into `src/web/dist`.
 - `pnpm preview` serves the build locally.
