@@ -4,6 +4,9 @@ import { SentenceView } from './Sentence'
 import type { ParsedTuples } from '../domain/tuples'
 import { tupleSentences } from '../domain/narrate'
 import type { SchemaModel } from '../api/contract'
+import { tupleHighlighting } from '../tuplesHighlight'
+
+const EXTENSIONS = [tupleHighlighting]
 
 type Props = { value: string; onChange: (v: string) => void; parsed: ParsedTuples; model: SchemaModel | null; onGenerate: () => void; canGenerate: boolean }
 
@@ -18,7 +21,7 @@ export function TuplesPanel({ value, onChange, parsed, model, onGenerate, canGen
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 p-4">
         <div className="min-h-0 overflow-auto rounded-lg border border-slate-700">
-          <CodeEditor value={value} onChange={onChange} errors={errors} />
+          <CodeEditor value={value} onChange={onChange} errors={errors} extensions={EXTENSIONS} />
         </div>
         <div className="min-h-0 overflow-auto rounded-lg border border-slate-700 divide-y divide-slate-700">
           {sentences.map((s, i) => (
