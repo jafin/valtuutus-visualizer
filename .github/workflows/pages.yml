@@ -17,11 +17,36 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      new: ${{ steps.version.outputs.new }}
     env:
       VITE_BASE: /${{ github.event.repository.name }}/
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A rerun of an already-deployed commit keeps its tag; anything else gets the next patch version.
+      - name: Pick version
+        id: version
+        run: |
+          existing=$(git tag --points-at HEAD --list 'v*' --sort=-v:refname | head -n1)
+          if [ -n "$existing" ]; then
+            echo "tag=$existing" >> "$GITHUB_OUTPUT"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          last=$(git tag --list 'v*' --sort=-v:refname | head -n1)
+          if [ -z "$last" ]; then
+            next=v0.1.0
+          else
+            IFS=. read -r major minor patch <<< "${last#v}"
+            next="v$major.$minor.$((patch + 1))"
+          fi
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+          echo "new=true" >> "$GITHUB_OUTPUT"
 
       - name: Setup dotnet
         uses: actions/setup-dotnet@v6.1.0
@@ -58,12 +83,16 @@ jobs:
         run: pnpm test
         working-directory: src/web
 
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v6
+
       - name: Build site
         run: pnpm build
         working-directory: src/web
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v6
+        env:
+          VITE_APP_VERSION: ${{ steps.version.outputs.tag }}
+          VITE_SITE_URL: ${{ steps.pages.outputs.base_url }}/
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v5
@@ -73,6 +102,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -80,3 +113,9 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Tag the deployed commit
+        if: needs.build.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/${{ github.repository }}/git/refs" -f ref="refs/tags/${{ needs.build.outputs.tag }}" -f sha="${{ github.sha }}"

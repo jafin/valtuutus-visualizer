@@ -6,6 +6,7 @@ import { CodeEditor, type Jump } from './components/CodeEditor'
 import { GraphPreview } from './components/GraphPreview'
 import { QueryPanel } from './components/QueryPanel'
 import { Legend } from './components/Sentence'
+import { AppVersion } from './components/AppVersion'
 import { TuplesPanel } from './components/TuplesPanel'
 import { queryFocus } from './domain/focus'
 import { instanceGraph } from './domain/instance'
@@ -178,7 +179,10 @@ export default function App() {
         <Gridline type="column" column={1} className="pane-gridline" />
         <Gridline type="row" row={1} className="pane-gridline" />
       </Grid>
-      <Legend />
+      <footer className="flex items-center justify-between pl-4">
+        <AppVersion />
+        <Legend />
+      </footer>
     </div>
   )
 }
