@@ -7,4 +7,5 @@ obj/
 *.user
 .worktrees/
 todo.md
-docs/
+/docs/*
+!/docs/screenshot.jpg
