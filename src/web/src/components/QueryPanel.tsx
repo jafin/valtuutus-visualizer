@@ -23,12 +23,49 @@ function Pick({ value, options, onChange }: { value: string; options: string[]; 
   )
 }
 
-function IdField({ value, ids, onChange, listId }: { value: string; ids: string[]; onChange: (v: string) => void; listId: string }) {
+const OTHER = '\u0000other'
+
+/**
+ * Picks an id from those in the tuples, or takes any typed id: asking about an id with no tuples is a fair
+ * question (the answer is no). A native datalist hid its suggestions once the field held a match, so its arrow
+ * looked broken.
+ */
+function IdField({ value, ids, onChange }: { value: string; ids: string[]; onChange: (v: string) => void }) {
+  const [typing, setTyping] = useState(false)
+  const known = ids.includes(value)
+  if (ids.length === 0 || typing || (value !== '' && !known)) {
+    return (
+      <span className="flex items-center gap-1">
+        <input className="field w-28" value={value} placeholder="any id" autoFocus={typing} onChange={(e) => onChange(e.target.value)} />
+        {ids.length > 0 && (
+          <button
+            className="text-xs text-slate-400 hover:text-slate-200"
+            title="Pick from the ids in the tuples"
+            onClick={() => {
+              setTyping(false)
+              onChange(ids[0]!)
+            }}
+          >
+            list
+          </button>
+        )}
+      </span>
+    )
+  }
   return (
-    <>
-      <input className="field w-28" value={value} list={listId} onChange={(e) => onChange(e.target.value)} />
-      <datalist id={listId}>{ids.map((i) => <option key={i} value={i} />)}</datalist>
-    </>
+    <select
+      className="field"
+      value={value}
+      onChange={(e) => {
+        if (e.target.value !== OTHER) return onChange(e.target.value)
+        setTyping(true)
+        onChange('')
+      }}
+    >
+      {value === '' && <option value="" disabled>pick an id</option>}
+      {ids.map((i) => <option key={i} value={i}>{i}</option>)}
+      <option value={OTHER}>other…</option>
+    </select>
   )
 }
 
@@ -82,13 +119,13 @@ export function QueryPanel({ model, parsed, entries, onRun, onRemove, focused, o
   const subject = (
     <>
       <Pick value={subjectType} options={subjectTypes} onChange={(v) => set({ subjectType: v, subjectId: '' })} />
-      <IdField value={subjectId} ids={idsOf(subjectType)} onChange={(v) => set({ subjectId: v })} listId="subject-ids" />
+      <IdField value={subjectId} ids={idsOf(subjectType)} onChange={(v) => set({ subjectId: v })} />
     </>
   )
   const entity = (
     <>
       <Pick value={entityType} options={withPerms.map((e) => e.name)} onChange={(v) => set({ entityType: v, entityId: '', permission: '' })} />
-      <IdField value={entityId} ids={idsOf(entityType)} onChange={(v) => set({ entityId: v })} listId="entity-ids" />
+      <IdField value={entityId} ids={idsOf(entityType)} onChange={(v) => set({ entityId: v })} />
     </>
   )
   const perm = <Pick value={permission} options={permissions} onChange={(v) => set({ permission: v })} />
