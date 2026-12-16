@@ -76,17 +76,19 @@ export function GraphPreview({ model, focus, instance, onSelectLine }: Props) {
   const { nodes, edges } = useMemo(() => {
     if (!positions) return { nodes: [] as Node<NodeData>[], edges: [] as Edge[] }
     const g = positions.graph
-    const nodeEmphasis = (id: string): Emphasis => {
+    // Entities are the query's endpoints and the objects along the way, not steps the engine evaluates,
+    // so they never read as unreached.
+    const nodeEmphasis = (n: GraphNode): Emphasis => {
       if (!highlight) return 'none'
-      if (!highlight.nodes.has(id)) return 'off'
-      return trace && trace.trace.size > 0 && !trace.trace.has(id) ? 'unreached' : 'on'
+      if (!highlight.nodes.has(n.id)) return 'off'
+      return trace && trace.trace.size > 0 && !trace.trace.has(n.id) && n.kind !== 'entity' ? 'unreached' : 'on'
     }
     return {
       nodes: g.nodes.map<Node<NodeData>>((n) => ({
         id: n.id,
         type: 'schema',
         position: positions.layout.nodes.get(n.id) ?? { x: 0, y: 0 },
-        data: { node: n, emphasis: nodeEmphasis(n.id), outcome: trace?.trace.get(n.id), selected: n.id === selected },
+        data: { node: n, emphasis: nodeEmphasis(n), outcome: trace?.trace.get(n.id), selected: n.id === selected },
       })),
       edges: g.edges.map<Edge<RoutedEdgeData>>((e) => {
         const emphasis: Emphasis = !highlight ? 'none' : highlight.edges.has(e.id) ? 'on' : 'off'
