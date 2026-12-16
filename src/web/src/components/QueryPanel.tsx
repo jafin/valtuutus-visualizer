@@ -159,10 +159,13 @@ export function QueryPanel({ model, parsed, entries, onRun, onRemove, focused, o
         {entries.map((e, i) => {
           const allowed = e.result?.kind === 'check' ? e.result.allowed : e.result?.kind === 'error' ? false : null
           const bar = e.result?.kind === 'error' ? '#e0a23a' : allowed === false ? FAIL : PASS
+          // A faint wash of the answer's colour, for yes/no checks only (alpha 0x14 is about 8%).
+          const shade = e.result?.kind === 'check' ? `${e.result.allowed ? PASS : FAIL}14` : undefined
           return (
             <div
               key={i}
               className={`cursor-pointer rounded-lg border ${e.query === focused ? 'border-slate-300' : 'border-slate-700 hover:border-slate-500'}`}
+              style={{ background: shade }}
               title={e.query === focused ? 'Click to stop highlighting this in the graph' : 'Click to highlight this in the graph'}
               onClick={() => onFocus(e.query === focused ? null : e.query)}
             >
