@@ -1,13 +1,17 @@
 import { BaseEdge, EdgeLabelRenderer, type Edge, type EdgeProps } from '@xyflow/react'
 import type { Point, RoutedEdge } from '../domain/layout'
 
-export const PASS = '#34c9a6'
-export const FAIL = '#d9806b'
+/** Held and did-not-hold; neither may match a legend colour, or an outcome would read as a kind of schema element. */
+export const PASS = '#a3e635'
+export const FAIL = '#f43f5e'
 
 /** Whether a node or edge is in the highlight, and if the engine reached it, whether it held. */
 export type Emphasis = 'none' | 'off' | 'on' | 'unreached'
 
-export type RoutedEdgeData = { route?: RoutedEdge; text?: string; dashed: boolean; emphasis: Emphasis; outcome?: boolean }
+/** `tone` keeps the edge in its kind's colour and moves the outcome into a ✓ or ✗ on its label. */
+export type RoutedEdgeData = { route?: RoutedEdge; text?: string; dashed: boolean; emphasis: Emphasis; outcome?: boolean; tone?: string }
+
+export const outcomeGlyph = (held: boolean) => (held ? '✓' : '✗')
 
 const CORNER = 8
 
@@ -35,8 +39,9 @@ function routePath(points: Point[]): string {
 /** Draws the route ELK computed, and its label at the spot ELK reserved, so neither lands on a node. */
 function ElkEdge({ id, data, markerEnd, style }: EdgeProps<Edge<RoutedEdgeData>>) {
   if (!data?.route) return null
-  const { route, text, dashed, emphasis, outcome } = data
-  const stroke = outcome === undefined ? '#8a90a2' : outcome ? PASS : FAIL
+  const { route, text, dashed, emphasis, outcome, tone } = data
+  const outcomeColor = outcome === undefined ? undefined : outcome ? PASS : FAIL
+  const stroke = tone ?? outcomeColor ?? '#8a90a2'
   const opacity = emphasis === 'off' ? 0.15 : 1
   return (
     <>
@@ -44,7 +49,7 @@ function ElkEdge({ id, data, markerEnd, style }: EdgeProps<Edge<RoutedEdgeData>>
         id={id}
         path={routePath(route.points)}
         markerEnd={markerEnd}
-        style={{ ...style, stroke, strokeWidth: outcome === undefined ? 1 : 2.5, strokeDasharray: dashed ? '6 4' : undefined, opacity }}
+        style={{ ...style, stroke, strokeWidth: outcome === undefined ? (tone ? 1.5 : 1) : 2.5, strokeDasharray: dashed ? '6 4' : undefined, opacity }}
       />
       {text && route.label && (
         <EdgeLabelRenderer>
@@ -57,6 +62,7 @@ function ElkEdge({ id, data, markerEnd, style }: EdgeProps<Edge<RoutedEdgeData>>
               opacity,
             }}
           >
+            {tone && outcome !== undefined && <span className="font-bold" style={{ color: outcomeColor }}>{outcomeGlyph(outcome)} </span>}
             {text}
           </div>
         </EdgeLabelRenderer>

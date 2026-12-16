@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Query, QueryResult, SchemaModel } from '../api/contract'
 import { colourMembers, describeQuery, narrate } from '../domain/narrate'
 import type { ParsedTuples } from '../domain/tuples'
+import { FAIL, PASS } from './edges'
 import { SentenceView } from './Sentence'
 
 type Kind = Query['kind']
@@ -120,7 +121,7 @@ export function QueryPanel({ model, parsed, entries, onRun, onRemove, focused, o
 
         {entries.map((e, i) => {
           const allowed = e.result?.kind === 'check' ? e.result.allowed : e.result?.kind === 'error' ? false : null
-          const bar = e.result?.kind === 'error' ? '#e0a23a' : allowed === false ? '#d9806b' : '#34c9a6'
+          const bar = e.result?.kind === 'error' ? '#e0a23a' : allowed === false ? FAIL : PASS
           return (
             <div
               key={i}

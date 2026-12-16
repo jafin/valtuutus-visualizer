@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Background, Handle, MarkerType, Position, ReactFlow, type Edge, type Node, type NodeProps } from '@xyflow/react'
-import type { InstanceFact, InstanceGraph, InstanceNode, Rule } from '../domain/instance'
+import type { InstanceEdge, InstanceFact, InstanceGraph, InstanceNode, Rule } from '../domain/instance'
 import { layoutGraph, nodeWidth, NODE_HEIGHT, type Layout } from '../domain/layout'
 import { NODE_KINDS, SUBJECT_COLOR } from '../domain/nodeKinds'
-import { edgeTypes, FAIL, PASS, type RoutedEdgeData } from './edges'
+import { edgeTypes, FAIL, outcomeGlyph, PASS, type RoutedEdgeData } from './edges'
 
 /** Facts sit inside the pill after the label, so the layout sizes the node from both. */
-const factText = (f: InstanceFact) => (f.permission ? `${f.held ? '✓' : '✗'} ${f.text}` : f.text)
+const factText = (f: InstanceFact) => (f.permission ? `${outcomeGlyph(f.held)} ${f.text}` : f.text)
+const RELATION = NODE_KINDS.relation.color
+const edgeText = (e: InstanceEdge) => (e.missing ? `no ${e.label}` : e.label)
 const sizingLabel = (n: InstanceNode) => [n.label, ...n.facts.map(factText)].join('   ')
 
 function ObjectNode({ data }: NodeProps<Node<{ node: InstanceNode }>>) {
@@ -24,13 +26,15 @@ function ObjectNode({ data }: NodeProps<Node<{ node: InstanceNode }>>) {
       <Handle type="target" position={Position.Left} className="!opacity-0" />
       <span className="font-semibold">{n.label}</span>
       {n.facts.map((f, i) => (
-        <span
-          key={i}
-          className={`rounded px-1.5 text-xs ${f.permission ? 'font-semibold' : ''}`}
-          style={f.permission ? { background: f.held ? PASS : FAIL, color: '#14161d' } : { background: '#14161d99', color: f.held ? PASS : FAIL }}
-        >
-          {factText(f)}
-        </span>
+        f.permission ? (
+          <span key={i} className="rounded bg-[#14161d] px-1.5 text-xs font-semibold" style={{ color: NODE_KINDS.permission.color }}>
+            <span style={{ color: f.held ? PASS : FAIL }}>{outcomeGlyph(f.held)}</span> {f.text}
+          </span>
+        ) : (
+          <span key={i} className="rounded bg-[#14161d99] px-1.5 text-xs" style={{ color: f.held ? PASS : FAIL }}>
+            {f.text}
+          </span>
+        )
       ))}
       <Handle type="source" position={Position.Right} className="!opacity-0" />
     </div>
@@ -61,7 +65,7 @@ export function InstanceView({ graph }: { graph: InstanceGraph }) {
     let live = true
     const shape = {
       nodes: graph.nodes.map((n) => ({ id: n.id, kind: 'entity' as const, label: sizingLabel(n), entity: '', line: 0 })),
-      edges: graph.edges.map((e) => ({ id: e.id, source: e.source, target: e.target, label: e.label, dashed: e.missing })),
+      edges: graph.edges.map((e) => ({ id: e.id, source: e.source, target: e.target, label: `${e.outcome === undefined ? '' : '✓ '}${edgeText(e)}`, dashed: e.missing })),
     }
     void layoutGraph(shape).then((l) => live && setLayout({ graph, layout: l }))
     return () => { live = false }
@@ -77,14 +81,13 @@ export function InstanceView({ graph }: { graph: InstanceGraph }) {
         data: { node: n },
       })),
       edges: layout.graph.edges.map<Edge<RoutedEdgeData>>((e) => {
-        const color = e.outcome === undefined ? '#8a90a2' : e.outcome ? PASS : FAIL
         return {
           id: e.id,
           type: 'routed',
           source: e.source,
           target: e.target,
-          markerEnd: { type: MarkerType.ArrowClosed, color },
-          data: { route: layout.layout.edges.get(e.id), text: e.missing ? `no ${e.label}` : e.label, dashed: e.missing, emphasis: 'on', outcome: e.outcome },
+          markerEnd: { type: MarkerType.ArrowClosed, color: RELATION },
+          data: { route: layout.layout.edges.get(e.id), text: edgeText(e), dashed: e.missing, emphasis: 'on', outcome: e.outcome, tone: RELATION },
         }
       }),
     }
